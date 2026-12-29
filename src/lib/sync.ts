@@ -1,3 +1,4 @@
+import { authStore } from './auth'
 import { store } from './store'
 import { supabase } from './supabase'
 import type { Item, List, QueueOp, Row, Table } from './types'
@@ -72,6 +73,7 @@ async function fetchAll<T>(table: Table): Promise<T[]> {
 }
 
 async function syncOnce() {
+  await authStore.requireSession()
   const rejected = await flush()
   const lists = await fetchAll<List>('lists')
   const items = await fetchAll<Item>('list_items')
@@ -138,8 +140,13 @@ function subscribeRealtime() {
   // Database changes only start flowing at this message, which arrives after the
   // channel reports SUBSCRIBED (and again on reconnect). Catch up on the gap.
   channel.on('system', {}, (message) => message.status === 'ok' && void sync())
-  channel.subscribe()
-  return () => void supabase!.removeChannel(channel)
+  let stopped = false
+  // Join with the signed-in token, or the database sends no changes.
+  void supabase!.realtime.setAuth().then(() => stopped || channel.subscribe())
+  return () => {
+    stopped = true
+    void supabase!.removeChannel(channel)
+  }
 }
 
 /** Wires up every sync trigger. Returns a cleanup function. */

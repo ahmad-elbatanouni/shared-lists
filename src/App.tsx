@@ -3,7 +3,9 @@ import { AddItemCard } from './components/AddItemCard'
 import { Header } from './components/Header'
 import { ItemList } from './components/ItemList'
 import { ListBar } from './components/ListBar'
+import { PasswordScreen } from './components/PasswordScreen'
 import { StatusBar } from './components/StatusBar'
+import { authStore } from './lib/auth'
 import { findList } from './lib/slug'
 import { store } from './lib/store'
 import { startSync, syncStore } from './lib/sync'
@@ -13,6 +15,11 @@ const ACTIVE_KEY = 'active_list_id'
 const urlParam = () => new URLSearchParams(location.search).get('list')
 
 export default function App() {
+  const signedIn = useSyncExternalStore(authStore.subscribe, authStore.isSignedIn)
+  return signedIn ? <Lists /> : <PasswordScreen />
+}
+
+function Lists() {
   const { lists, items, hasCache, queue, lastSyncedAt } = useSyncExternalStore(
     store.subscribe,
     store.getSnapshot,
@@ -54,7 +61,7 @@ export default function App() {
       {active && <AddItemCard key={`add-${active.id}`} listId={active.id} />}
       <ItemList key={`items-${active?.id}`} listId={active?.id} items={listItems} loading={!hasCache} />
       <footer className="mt-auto pt-4 text-center text-sm text-muted">
-        Shared with everyone who has this link · No account needed
+        Shared with everyone who has the password · No account needed
       </footer>
     </main>
   )

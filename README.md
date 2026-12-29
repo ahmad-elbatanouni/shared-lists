@@ -5,7 +5,7 @@ Offline-first shared lists as an installable PWA: React, Vite, TypeScript, Tailw
 ## Setup
 
 1. **Create a Supabase project** at <https://supabase.com>.
-2. **Create the tables:** open the SQL editor, paste [`supabase/schema.sql`](supabase/schema.sql) and run it. It creates the tables, seeds "Grocery List", sets the access policies and enables Realtime. It is safe to run again.
+2. **Create the tables:** open the SQL editor, paste [`supabase/schema.sql`](supabase/schema.sql) and run it. It creates the tables, seeds "Grocery List", sets the access policies and enables Realtime (see [Password](#password) for the sign-in account). It is safe to run again.
 3. **Add credentials:** copy `.env.example` to `.env` and fill in the project URL and anon key (Settings → API). Use the *anon* (publishable) key, never the service-role key.
 4. **Run:**
 
@@ -32,9 +32,26 @@ Without credentials the app still runs, keeping lists on the current device only
 
 All paths are relative, so it works under `https://<user>.github.io/<repo>/`.
 
-## Who can see the data
+## Password
 
-There are no accounts. The anon key is part of the published JavaScript, and the policies allow it to read, change and delete **every** list. Anyone who finds the site can do the same; `?list=` only chooses which list opens and does not restrict access. Don't store anything private.
+Everyone in the household shares one password. Supabase checks it, and the database refuses requests without it. A device asks once and then stays signed in, unless its browser data is cleared.
+
+Set it up once in the Supabase dashboard:
+
+1. **Authentication → Users → Add user → Create new user:** email `household@lists.local`, your password, and **Auto Confirm User** ticked. No mail is ever sent to this address.
+2. **Authentication → Sign In / Providers:** turn off **Allow new users to sign up**.
+3. Run `supabase/schema.sql`.
+
+Use a long password. It is not stored in the code, in `.env` or in GitHub secrets.
+
+To sign every device out (for example after losing a phone), change the password and delete the sessions in the SQL editor:
+
+```sql
+delete from auth.sessions
+where user_id = (select id from auth.users where email = 'household@lists.local');
+```
+
+A device already signed in can keep its access for up to an hour after that.
 
 ## Protection against misuse
 

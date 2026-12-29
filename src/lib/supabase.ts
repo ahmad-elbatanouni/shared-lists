@@ -11,7 +11,8 @@ const fetchWithTimeout: typeof fetch = (input, init) =>
 export const supabase =
   url && key
     ? createClient(url, key, {
-        auth: { persistSession: false, autoRefreshToken: false },
+        // The session is kept on the device and renewed, so the password is asked only once.
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
         global: { fetch: fetchWithTimeout },
       })
     : null
