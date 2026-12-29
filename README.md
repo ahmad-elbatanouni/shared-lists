@@ -36,6 +36,12 @@ All paths are relative, so it works under `https://<user>.github.io/<repo>/`.
 
 There are no accounts. The anon key is part of the published JavaScript, and the policies allow it to read, change and delete **every** list. Anyone who finds the site can do the same; `?list=` only chooses which list opens and does not restrict access. Don't store anything private.
 
+## Protection against misuse
+
+- Typed text is only ever shown as text, never run as code.
+- The built page has a Content Security Policy: it runs only its own scripts and connects only to itself and your Supabase project.
+- The database caps names (80 characters for lists, 200 for items), quantities (9999) and totals (100 lists, 2000 items).
+
 ## How offline sync works
 
 - The screen is always drawn from `localStorage` (`lists_cache`, `list_items_cache`).

@@ -18,6 +18,42 @@ create table if not exists public.list_items (
 
 create index if not exists list_items_list_id_idx on public.list_items (list_id);
 
+-- Limits. Anyone with the public key can write without going through the app, so
+-- the database has to stop entries that would swamp the devices downloading them.
+alter table public.lists drop constraint if exists lists_name_length;
+alter table public.lists add constraint lists_name_length
+  check (char_length(name) between 1 and 80);
+alter table public.list_items drop constraint if exists list_items_name_length;
+alter table public.list_items add constraint list_items_name_length
+  check (char_length(name) between 1 and 200);
+alter table public.list_items drop constraint if exists list_items_quantity_range;
+alter table public.list_items add constraint list_items_quantity_range
+  check (quantity between 1 and 9999);
+
+create or replace function public.enforce_row_limit() returns trigger
+language plpgsql set search_path = '' as $$
+declare
+  full_up boolean;
+begin
+  -- A retried insert of an existing row adds nothing, so always let it through.
+  execute format(
+    'select not exists (select 1 from public.%1$I where id = $1)
+        and (select count(*) from public.%1$I) >= $2', tg_table_name)
+    into full_up using new.id, tg_argv[0]::int;
+  if full_up then
+    -- check_violation: the app discards the change instead of retrying forever.
+    raise exception 'Row limit reached for %', tg_table_name using errcode = '23514';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists row_limit on public.lists;
+create trigger row_limit before insert on public.lists
+  for each row execute function public.enforce_row_limit('100');
+drop trigger if exists row_limit on public.list_items;
+create trigger row_limit before insert on public.list_items
+  for each row execute function public.enforce_row_limit('2000');
+
 -- Seed the default list. The fixed id matches DEFAULT_LIST_ID in the app.
 insert into public.lists (id, name)
 select '00000000-0000-4000-8000-000000000001', 'Grocery List'
