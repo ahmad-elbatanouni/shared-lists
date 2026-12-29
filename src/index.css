@@ -1,0 +1,44 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-paper: #faf6ef;
+  --color-card: #fffdf9;
+  --color-line: #ece3d4;
+  --color-ink: #33291f;
+  --color-muted: #776a5a;
+  --color-accent: #b4532a;
+  --color-accent-dark: #8c3d1c;
+  --color-accent-soft: #f6e5d8;
+}
+
+@layer base {
+  body {
+    @apply bg-paper text-ink antialiased;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line bg-card p-4 shadow-sm sm:p-5;
+  }
+  /* 16px text stops iOS zooming in on focus. */
+  .field {
+    @apply rounded-xl border border-line bg-white px-3 py-2 text-base font-normal outline-none focus:border-accent focus:ring-2 focus:ring-accent/25;
+  }
+  .btn-primary {
+    @apply rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-dark;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-accent-dark hover:bg-accent-soft;
+  }
+  .btn-icon {
+    @apply inline-flex size-9 shrink-0 items-center justify-center rounded-full text-muted hover:bg-accent-soft hover:text-accent-dark;
+  }
+}

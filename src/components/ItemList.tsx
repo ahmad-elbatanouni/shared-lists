@@ -1,0 +1,133 @@
+import { useState, type FormEvent } from 'react'
+import { toQuantity } from '../lib/quantity'
+import { store } from '../lib/store'
+import type { Item } from '../lib/types'
+import { Pencil, Trash } from './icons'
+
+interface Props {
+  listId?: string
+  items: Item[]
+  loading: boolean
+}
+
+export function ItemList({ listId, items, loading }: Props) {
+  const left = items.filter((i) => !i.is_checked).length
+
+  return (
+    <section className="card">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="font-serif text-xl font-bold">Your list</h2>
+        {!loading && (
+          <span className="text-sm text-muted">
+            {left} {left === 1 ? 'item' : 'items'} left
+          </span>
+        )}
+      </div>
+
+      {loading ? (
+        <p className="py-6 text-center text-muted">Loading your shared lists…</p>
+      ) : items.length === 0 ? (
+        <p className="py-6 text-center text-muted">Nothing here yet. Add your first item above.</p>
+      ) : (
+        <ul className="mt-2 divide-y divide-line">
+          {items.map((item) => (
+            <ItemRow key={item.id} item={item} />
+          ))}
+        </ul>
+      )}
+
+      {listId && left < items.length && (
+        <button className="btn-ghost mt-3" onClick={() => store.clearChecked(listId)}>
+          Clear checked
+        </button>
+      )}
+    </section>
+  )
+}
+
+function ItemRow({ item }: { item: Item }) {
+  const [draft, setDraft] = useState<{ name: string; quantity: string } | null>(null)
+
+  function save(event: FormEvent) {
+    event.preventDefault()
+    const name = draft?.name.trim()
+    if (!draft || !name) return
+    const quantity = toQuantity(draft.quantity)
+    // Send only what changed, so edits to other fields on other devices survive.
+    const patch = {
+      ...(name !== item.name && { name }),
+      ...(quantity !== item.quantity && { quantity }),
+    }
+    if (Object.keys(patch).length) store.updateItem(item.id, patch)
+    setDraft(null)
+  }
+
+  if (draft) {
+    return (
+      <li className="py-2">
+        <form
+          onSubmit={save}
+          onKeyDown={(e) => e.key === 'Escape' && setDraft(null)}
+          className="flex flex-wrap gap-2"
+        >
+          <input
+            className="field min-w-40 flex-1"
+            value={draft.name}
+            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+            aria-label="Item name"
+            maxLength={200}
+            dir="auto"
+            autoFocus
+            required
+          />
+          <input
+            className="field w-20"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={9999}
+            value={draft.quantity}
+            onChange={(e) => setDraft({ ...draft, quantity: e.target.value })}
+            aria-label="Quantity"
+          />
+          <button className="btn-primary">Save</button>
+          <button type="button" className="btn-ghost" onClick={() => setDraft(null)}>
+            Cancel
+          </button>
+        </form>
+      </li>
+    )
+  }
+
+  return (
+    <li className="flex items-center gap-3 py-2">
+      <label className="flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-3">
+        <input
+          type="checkbox"
+          className="size-5 shrink-0 accent-accent"
+          checked={item.is_checked}
+          onChange={(e) => store.updateItem(item.id, { is_checked: e.target.checked })}
+        />
+        <span className={`min-w-0 wrap-anywhere ${item.is_checked ? 'text-muted line-through' : ''}`} dir="auto">
+          {item.name}
+        </span>
+        <span
+          className={`shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent-dark ${item.is_checked ? 'opacity-50' : ''}`}
+        >
+          x{item.quantity}
+        </span>
+      </label>
+      <button
+        className="btn-icon"
+        onClick={() => setDraft({ name: item.name, quantity: String(item.quantity) })}
+        aria-label={`Edit ${item.name}`}
+        title="Edit"
+      >
+        <Pencil className="size-4" />
+      </button>
+      <button className="btn-icon" onClick={() => store.deleteItem(item.id)} aria-label={`Delete ${item.name}`} title="Delete">
+        <Trash className="size-4" />
+      </button>
+    </li>
+  )
+}

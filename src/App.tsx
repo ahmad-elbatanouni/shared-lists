@@ -1,0 +1,61 @@
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { AddItemCard } from './components/AddItemCard'
+import { Header } from './components/Header'
+import { ItemList } from './components/ItemList'
+import { ListBar } from './components/ListBar'
+import { StatusBar } from './components/StatusBar'
+import { findList } from './lib/slug'
+import { store } from './lib/store'
+import { startSync, syncStore } from './lib/sync'
+import { DEFAULT_LIST_ID, DEFAULT_LIST_NAME } from './lib/types'
+
+const ACTIVE_KEY = 'active_list_id'
+const urlParam = () => new URLSearchParams(location.search).get('list')
+
+export default function App() {
+  const { lists, items, hasCache, queue, lastSyncedAt } = useSyncExternalStore(
+    store.subscribe,
+    store.getSnapshot,
+  )
+  const syncState = useSyncExternalStore(syncStore.subscribe, syncStore.getSnapshot)
+  // What the user asked for: a list id, or a slug from a shared link.
+  const [wanted, setWanted] = useState(() => urlParam() ?? localStorage.getItem(ACTIVE_KEY))
+
+  useEffect(() => startSync(), [])
+  useEffect(() => {
+    const onPop = () => setWanted(urlParam())
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+
+  const found = findList(lists, wanted)
+  const active = found ?? lists.find((l) => l.id === DEFAULT_LIST_ID) ?? lists[0]
+  // A linked list may not be on this device yet; don't overwrite the URL while waiting for it.
+  const waiting = !!wanted && !found && !lastSyncedAt
+
+  useEffect(() => {
+    if (!active || waiting) return
+    localStorage.setItem(ACTIVE_KEY, active.id)
+    if (wanted !== active.id) setWanted(active.id)
+    const url = new URL(location.href)
+    if (url.searchParams.get('list') !== active.id) {
+      url.searchParams.set('list', active.id)
+      history.replaceState(null, '', url)
+    }
+  }, [active?.id, waiting, wanted])
+
+  const listItems = items.filter((i) => i.list_id === active?.id)
+
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-4 px-4 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pt-10">
+      <Header key={`header-${active?.id}`} list={active} fallbackTitle={DEFAULT_LIST_NAME} />
+      <ListBar lists={lists} activeId={active?.id} onSelect={setWanted} />
+      <StatusBar state={syncState} pending={queue.length} lastSyncedAt={lastSyncedAt} />
+      {active && <AddItemCard key={`add-${active.id}`} listId={active.id} />}
+      <ItemList key={`items-${active?.id}`} listId={active?.id} items={listItems} loading={!hasCache} />
+      <footer className="mt-auto pt-4 text-center text-sm text-muted">
+        Shared with everyone who has this link · No account needed
+      </footer>
+    </main>
+  )
+}
