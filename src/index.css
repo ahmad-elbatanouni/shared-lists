@@ -42,3 +42,8 @@
     @apply inline-flex size-9 shrink-0 items-center justify-center rounded-full text-muted hover:bg-accent-soft hover:text-accent-dark;
   }
 }
+
+/* Arabic reads better in the system sans than in a serif fallback. */
+:root:lang(ar) {
+  --font-serif: var(--font-sans);
+}

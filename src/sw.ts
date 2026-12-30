@@ -2,6 +2,7 @@
 import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching'
 import { NavigationRoute, registerRoute } from 'workbox-routing'
 import { announceChange, transact } from './lib/db'
+import { DEFAULT_LANG, listTitle, strings } from './lib/i18n'
 import { describe, mergePush, type PushPayload } from './lib/push-merge'
 
 declare const self: ServiceWorkerGlobalScope
@@ -21,8 +22,14 @@ async function handlePush(data: PushMessageData | null) {
   } catch {
     // Still show something below: browsers revoke pushes that show nothing.
   }
+  const lang = await transact().then(
+    (state) => state.lang,
+    () => DEFAULT_LANG,
+  )
+  const t = strings[lang]
+  const dir: NotificationDirection = lang === 'ar' ? 'rtl' : 'ltr'
   if (!payload?.list) {
-    await self.registration.showNotification('Shared Lists', { body: 'Your lists have changed.' })
+    await self.registration.showNotification(t.appName, { body: t.pushGeneric, lang, dir })
     return
   }
 
@@ -37,16 +44,18 @@ async function handlePush(data: PushMessageData | null) {
   // Browsers require a notification for every push, so keep one per list and add to it.
   const tag = `list-${payload.listId}`
   const [previous] = await self.registration.getNotifications({ tag })
-  const lines = [describe(payload), ...(previous?.data?.lines ?? [])].slice(0, 5)
+  const lines = [describe(payload, t), ...(previous?.data?.lines ?? [])].slice(0, 5)
   const options = {
     body: lines.join('\n'),
     icon: 'icon-192.png',
     tag,
+    lang,
+    dir,
     // Buzz again for new items and deleted lists; update quietly otherwise.
     renotify: ['added', 'list_deleted'].includes(payload.action ?? 'added'),
     data: { listId: payload.listId, lines },
   }
-  await self.registration.showNotification(payload.list.name, options)
+  await self.registration.showNotification(listTitle(payload.list, t), options)
 }
 
 self.addEventListener('push', (event) => event.waitUntil(handlePush(event.data)))

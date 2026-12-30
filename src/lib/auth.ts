@@ -35,12 +35,13 @@ export const authStore = {
   },
   isSignedIn: () => signedIn,
 
-  /** Returns an error message, or null on success. */
-  async signIn(password: string): Promise<string | null> {
+  /** Returns which message to show, or null on success. */
+  async signIn(password: string): Promise<'wrongPassword' | 'needOnline' | 'signInFailed' | null> {
     const { error } = await supabase!.auth.signInWithPassword({ email: HOUSEHOLD_EMAIL, password })
     if (error) {
-      if (error.code === 'invalid_credentials') return 'Wrong password.'
-      return navigator.onLine ? error.message : 'Connect to the internet to sign in the first time.'
+      if (error.code === 'invalid_credentials') return 'wrongPassword'
+      console.warn('Sign-in failed', error)
+      return navigator.onLine ? 'signInFailed' : 'needOnline'
     }
     set(true)
     // Ask the browser not to clear this app's storage when space runs low.

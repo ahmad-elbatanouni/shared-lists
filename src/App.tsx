@@ -8,10 +8,11 @@ import { PasswordScreen } from './components/PasswordScreen'
 import { StatusBar } from './components/StatusBar'
 import { authStore } from './lib/auth'
 import { refreshPush } from './lib/push'
+import { useLang } from './lib/lang'
 import { findList } from './lib/slug'
 import { store } from './lib/store'
 import { startSync, syncStore } from './lib/sync'
-import { DEFAULT_LIST_ID, DEFAULT_LIST_NAME } from './lib/types'
+import { DEFAULT_LIST_ID } from './lib/types'
 
 const ACTIVE_KEY = 'active_list_id'
 const urlParam = () => new URLSearchParams(location.search).get('list')
@@ -22,6 +23,7 @@ export default function App() {
 }
 
 function Lists() {
+  const { t } = useLang()
   const { lists, items, ready, hasCache, queue, lastSyncedAt } = useSyncExternalStore(
     store.subscribe,
     store.getSnapshot,
@@ -65,14 +67,14 @@ function Lists() {
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-4 px-4 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pt-10">
-      <Header key={`header-${active?.id}`} list={active} fallbackTitle={DEFAULT_LIST_NAME} />
+      <Header key={`header-${active?.id}`} list={active} />
       <ListBar lists={lists} activeId={active?.id} onSelect={setWanted} />
       <StatusBar state={syncState} pending={queue.length} lastSyncedAt={lastSyncedAt} />
       <NotificationPrompt />
       {active && <AddItemCard key={`add-${active.id}`} listId={active.id} />}
       <ItemList key={`items-${active?.id}`} listId={active?.id} items={listItems} loading={!ready || !hasCache} />
       <footer className="mt-auto pt-4 text-center text-sm text-muted">
-        Shared with everyone who has the password · No account needed
+        {t.footer}
       </footer>
     </main>
   )

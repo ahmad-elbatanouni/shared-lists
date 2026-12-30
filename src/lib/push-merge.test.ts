@@ -1,5 +1,6 @@
 import { describe as suite, expect, it } from 'vitest'
 import { describe, mergePush, type PushPayload } from './push-merge'
+import { strings } from './i18n'
 import { enqueue } from './queue'
 
 const at = '2026-01-01T00:00:00Z'
@@ -37,9 +38,23 @@ suite('mergePush', () => {
     expect(mergePush({ lists: [], items: [], queue: listGone }, added)).toBeNull()
   })
 
-  it('describes each kind of change', () => {
-    expect(describe(added)).toBe('Added: Nails (x2)')
-    expect(describe({ ...added, action: 'updated', previousName: 'Pins' })).toBe('Changed: Pins → Nails (x2)')
-    expect(describe({ ...added, action: 'deleted' })).toBe('Removed: Nails')
+  it('describes each kind of change in both languages', () => {
+    const plain = (text: string) => text.replace(/[\u2066-\u2069]/g, '')
+    const say = (p: PushPayload, lang: 'ar' | 'en') => plain(describe(p, strings[lang]))
+    expect(say(added, 'en')).toBe('Added: Nails (x2)')
+    expect(say({ ...added, action: 'updated', previousName: 'Pins' }, 'en')).toBe('Changed: Pins → Nails (x2)')
+    expect(say({ ...added, action: 'deleted' }, 'en')).toBe('Removed: Nails')
+    expect(say(added, 'ar')).toBe('اتضاف: Nails (x2)')
+    expect(say({ ...added, action: 'deleted' }, 'ar')).toBe('اتمسح: Nails')
+  })
+
+  it('counts in Egyptian Arabic', () => {
+    expect([0, 1, 2, 3, 11].map(strings.ar.itemsLeft)).toEqual([
+      'مفيش حاجة فاضلة',
+      'فاضل حاجة واحدة',
+      'فاضل حاجتين',
+      'فاضل 3 حاجات',
+      'فاضل 11 حاجة',
+    ])
   })
 })

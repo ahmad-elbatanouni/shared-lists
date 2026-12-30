@@ -14,10 +14,10 @@ export interface SyncState {
   /** The last sync failed, e.g. the server is unreachable. */
   error: string | null
   /** The last sync worked, but something needs telling. */
-  notice: string | null
+  notice: boolean
 }
 
-let state: SyncState = { syncing: false, online: navigator.onLine, synced: false, error: null, notice: null }
+let state: SyncState = { syncing: false, online: navigator.onLine, synced: false, error: null, notice: false }
 const listeners = new Set<() => void>()
 
 function setState(patch: Partial<SyncState>) {
@@ -50,7 +50,7 @@ async function send(op: QueueOp) {
 }
 
 async function flush() {
-  let rejected: string | null = null
+  let rejected = false
   for (let op = (await store.read()).queue[0]; op; op = (await store.read()).queue[0]) {
     await store.markAttempted(op.opId)
     const error = await send(op)
@@ -59,7 +59,7 @@ async function flush() {
       // will never succeed, so drop the op rather than block everything behind it.
       if (!/^(22|23)/.test(error.code ?? '')) throw error
       console.warn('Dropping a change the server rejected', op, error)
-      rejected = 'A change could not be saved and was discarded.'
+      rejected = true
     }
     await store.settle(op)
   }

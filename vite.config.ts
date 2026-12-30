@@ -47,9 +47,12 @@ export default defineConfig(({ mode }) => ({
       injectRegister: false,
       injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png}'] },
       manifest: {
-        name: 'Shared Lists',
-        short_name: 'Lists',
-        description: 'Shared lists for everyone at home.',
+        // A manifest has one language; this follows the app's default.
+        name: 'قوايم البيت',
+        short_name: 'قوايم البيت',
+        description: 'قوايم مشتركة لكل اللي في البيت.',
+        lang: 'ar',
+        dir: 'rtl',
         start_url: './',
         scope: './',
         display: 'standalone',

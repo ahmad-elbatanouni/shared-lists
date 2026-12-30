@@ -1,0 +1,181 @@
+/** All user-facing text. Shared with the service worker, so no DOM access here. */
+import { DEFAULT_LIST_ID, DEFAULT_LIST_NAME, type List } from './types'
+
+export type Lang = 'ar' | 'en'
+export const DEFAULT_LANG: Lang = 'ar'
+
+/** Keeps a name in another script from scrambling the sentence around it. */
+const q = (text: string) => `\u2068${text}\u2069`
+const times = (n: number) => `\u2066x${n}\u2069`
+
+const en = {
+  appName: 'Shared Lists',
+  badge: 'Lists & errands, made simple',
+  intro: 'Shared lists for everyone at home. Create a list, add what you need, and check it off anywhere.',
+  footer: 'Shared with everyone who has the password · No account needed',
+  defaultList: DEFAULT_LIST_NAME,
+  switchLanguage: 'العربية',
+
+  save: 'Save',
+  cancel: 'Cancel',
+  renameList: 'Rename list',
+  listName: 'List name',
+  lists: 'Lists',
+  newList: 'New List',
+  newListName: 'New list name',
+  newListPlaceholder: 'e.g. Hardware Store',
+  create: 'Create',
+  deleteList: 'Delete list',
+  confirmDelete: (name: string) => `Delete "${q(name)}" and all its items? This removes it for everyone.`,
+
+  synced: 'Synced',
+  syncing: 'Syncing…',
+  offline: 'Offline · Changes saved locally',
+  lastSynced: 'Last synced:',
+  never: 'never',
+  syncNow: 'Sync now',
+  installApp: 'Install App',
+  notSetUp: 'Sharing is not set up, so lists stay on this device.',
+  unreachable: "Couldn't reach the server. Your changes are kept and will be sent later.",
+  rejected: 'A change could not be saved and was discarded.',
+
+  addAnItem: 'Add an item',
+  itemName: 'Item name',
+  itemPlaceholder: 'e.g. Oat milk',
+  quantity: 'Quantity',
+  addItem: 'Add item',
+  yourList: 'Your list',
+  itemsLeft: (n: number) => `${n} ${n === 1 ? 'item' : 'items'} left`,
+  loading: 'Loading your shared lists…',
+  empty: 'Nothing here yet. Add your first item above.',
+  clearChecked: 'Clear checked',
+  edit: 'Edit',
+  editItem: (name: string) => `Edit ${q(name)}`,
+  delete: 'Delete',
+  deleteItem: (name: string) => `Delete ${q(name)}`,
+
+  passwordIntro: 'Enter the household password. You only need to do this once on this device.',
+  password: 'Password',
+  openLists: 'Open lists',
+  checking: 'Checking…',
+  wrongPassword: 'Wrong password.',
+  needOnline: 'Connect to the internet to sign in the first time.',
+  signInFailed: "Couldn't sign in. Try again.",
+
+  enableNotifications: 'Enable Notifications',
+  notificationsOn: 'Notifications on',
+  turnOn: 'Turn on notifications',
+  turningOn: 'Turning on…',
+  notNow: 'Not now',
+  promptText: "Get notified when someone changes a list, and keep it up to date for when you're offline.",
+  iosHint: 'Tap Share → Add to Home Screen first to enable notifications on iPhone.',
+  blocked: 'Notifications are blocked. Allow them for this app in your browser or phone settings, then reopen it.',
+  pushOffline: 'Connect to the internet to change notifications.',
+  pushFailed: "Couldn't change notifications. Try again.",
+
+  pushGeneric: 'Your lists have changed.',
+  pushListDeleted: 'List deleted',
+  pushRenamed: (from: string) => `Renamed from ${q(from)}`,
+  pushAdded: (name: string, n: number) => `Added: ${q(name)} (${times(n)})`,
+  pushChanged: (name: string, n: number) => `Changed: ${q(name)} (${times(n)})`,
+  pushReplaced: (from: string, name: string, n: number) => `Changed: ${q(from)} → ${q(name)} (${times(n)})`,
+  pushChecked: (name: string) => `Checked off: ${q(name)}`,
+  pushUnchecked: (name: string) => `Unchecked: ${q(name)}`,
+  pushRemoved: (name: string) => `Removed: ${q(name)}`,
+}
+
+export type Strings = typeof en
+
+const ar: Strings = {
+  appName: 'قوايم البيت',
+  badge: 'القوايم والمشاوير بقت أسهل',
+  intro: 'قوايم مشتركة لكل اللي في البيت. اعمل قايمة، ضيف اللي محتاجه، وعلّم عليه من أي مكان.',
+  footer: 'القوايم مشتركة مع كل اللي معاه كلمة السر · من غير حساب',
+  defaultList: 'طلبات البيت',
+  switchLanguage: 'English',
+
+  save: 'حفظ',
+  cancel: 'إلغاء',
+  renameList: 'غيّر اسم القايمة',
+  listName: 'اسم القايمة',
+  lists: 'القوايم',
+  newList: 'قايمة جديدة',
+  newListName: 'اسم القايمة الجديدة',
+  newListPlaceholder: 'مثلًا: محل الأدوات',
+  create: 'اعمل القايمة',
+  deleteList: 'امسح القايمة',
+  confirmDelete: (name) => `تمسح "${q(name)}" وكل اللي فيها؟ هتتمسح من عند الكل.`,
+
+  synced: 'كله متحدّث',
+  syncing: 'بيحدّث…',
+  offline: 'مفيش نت · التغييرات محفوظة على الموبايل',
+  lastSynced: 'آخر تحديث:',
+  never: 'لسه',
+  syncNow: 'حدّث دلوقتي',
+  installApp: 'نزّل التطبيق',
+  notSetUp: 'المشاركة مش متظبطة، فالقوايم محفوظة على الجهاز ده بس.',
+  unreachable: 'مش عارفين نوصل للسيرفر. تغييراتك محفوظة وهتتبعت بعدين.',
+  rejected: 'فيه تغيير ما اتحفظش واتلغى.',
+
+  addAnItem: 'ضيف حاجة',
+  itemName: 'اسم الحاجة',
+  itemPlaceholder: 'مثلًا: لبن',
+  quantity: 'العدد',
+  addItem: 'ضيف',
+  yourList: 'قايمتك',
+  itemsLeft: (n) =>
+    n === 0
+      ? 'مفيش حاجة فاضلة'
+      : n === 1
+        ? 'فاضل حاجة واحدة'
+        : n === 2
+          ? 'فاضل حاجتين'
+          : n <= 10
+            ? `فاضل ${n} حاجات`
+            : `فاضل ${n} حاجة`,
+  loading: 'بنحمّل قوايمك…',
+  empty: 'القايمة لسه فاضية. ضيف أول حاجة من فوق.',
+  clearChecked: 'امسح اللي اتعلّم عليه',
+  edit: 'تعديل',
+  editItem: (name) => `عدّل ${q(name)}`,
+  delete: 'مسح',
+  deleteItem: (name) => `امسح ${q(name)}`,
+
+  passwordIntro: 'اكتب كلمة سر البيت. هتكتبها مرة واحدة بس على الجهاز ده.',
+  password: 'كلمة السر',
+  openLists: 'افتح القوايم',
+  checking: 'بنتأكد…',
+  wrongPassword: 'كلمة السر غلط.',
+  needOnline: 'لازم يكون فيه نت أول مرة تدخل.',
+  signInFailed: 'معرفناش ندخّلك. جرّب تاني.',
+
+  enableNotifications: 'شغّل الإشعارات',
+  notificationsOn: 'الإشعارات شغّالة',
+  turnOn: 'شغّل الإشعارات',
+  turningOn: 'بنشغّلها…',
+  notNow: 'مش دلوقتي',
+  promptText: 'هيوصلك إشعار لما حد يغيّر في القوايم، وهتفضل متحدّثة حتى لو النت قطع بعدها.',
+  iosHint: 'على الآيفون: دوس على زرار المشاركة وبعدين "إضافة إلى الشاشة الرئيسية" الأول.',
+  blocked: 'الإشعارات مقفولة. اسمح بيها للتطبيق من إعدادات المتصفح أو الموبايل، وبعدين افتحه تاني.',
+  pushOffline: 'لازم يكون فيه نت عشان تغيّر الإشعارات.',
+  pushFailed: 'معرفناش نغيّر الإشعارات. جرّب تاني.',
+
+  pushGeneric: 'فيه تغيير في القوايم.',
+  pushListDeleted: 'القايمة اتمسحت',
+  pushRenamed: (from) => `الاسم اتغيّر من ${q(from)}`,
+  pushAdded: (name, n) => `اتضاف: ${q(name)} (${times(n)})`,
+  pushChanged: (name, n) => `اتعدّل: ${q(name)} (${times(n)})`,
+  pushReplaced: (from, name, n) => `${q(from)} بقى ${q(name)} (${times(n)})`,
+  pushChecked: (name) => `اتعلّم عليه: ${q(name)}`,
+  pushUnchecked: (name) => `اتشالت العلامة: ${q(name)}`,
+  pushRemoved: (name) => `اتمسح: ${q(name)}`,
+}
+
+export const strings: Record<Lang, Strings> = { ar, en }
+
+/**
+ * The seeded list is stored under its English name. Show it translated until
+ * someone renames it, without changing the shared data.
+ */
+export const listTitle = (list: Pick<List, 'id' | 'name'>, t: Strings) =>
+  list.id === DEFAULT_LIST_ID && list.name === DEFAULT_LIST_NAME ? t.defaultList : list.name

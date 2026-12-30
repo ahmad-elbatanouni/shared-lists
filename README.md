@@ -93,6 +93,10 @@ Open the app and tap **Enable Notifications**. On iPhone and iPad (iOS 16.4 or l
 - The function address is public, but it only sends what it reads from your database, so it can't be used to push made-up messages.
 - If a notification doesn't arrive, check **Edge Functions → notify-new-item → Logs**.
 
+## Language
+
+The app opens in Egyptian Arabic; each device can switch to English with the button at the top, and notifications follow that choice. All text is in [`src/lib/i18n.ts`](src/lib/i18n.ts). The installed app's name is Arabic for everyone.
+
 ## Password
 
 Everyone in the household shares one password. Supabase checks it, and the database refuses requests without it, including requests to receive notifications. A device asks once and then stays signed in, unless its browser data is cleared.

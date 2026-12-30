@@ -1,4 +1,5 @@
 import { announceChange, CHANNEL, emptyState, migrateFromLocalStorage, transact, type State } from './db'
+import type { Lang } from './i18n'
 import { applyQueue, enqueue, type Data, type NewOp } from './queue'
 import { DEFAULT_LIST_ID, DEFAULT_LIST_NAME, type Item, type List, type QueueOp } from './types'
 
@@ -148,6 +149,7 @@ export const store = {
     )
   },
 
+  setLang: (lang: Lang) => update(() => ({ lang })),
   setPushEndpoint: (pushEndpoint: string | null) => update(() => ({ pushEndpoint })),
 
   // ---- used by the sync engine ----

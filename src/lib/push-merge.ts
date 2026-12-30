@@ -1,3 +1,4 @@
+import type { Strings } from './i18n'
 import { applyQueue, type Data } from './queue'
 import type { Item, List, QueueOp } from './types'
 
@@ -43,22 +44,22 @@ export function mergePush(data: Data & { queue: QueueOp[] }, payload: PushPayloa
 }
 
 /** One line of a notification. */
-export function describe({ action = 'added', list, item, previousName }: PushPayload): string {
-  if (action === 'list_deleted') return 'List deleted'
-  if (action === 'list_renamed') return `Renamed from ${previousName}`
+export function describe({ action = 'added', item, previousName }: PushPayload, t: Strings): string {
+  if (action === 'list_deleted') return t.pushListDeleted
+  if (action === 'list_renamed') return t.pushRenamed(previousName ?? '')
   const { name, quantity } = item!
   switch (action) {
     case 'added':
-      return `Added: ${name} (x${quantity})`
+      return t.pushAdded(name, quantity)
     case 'updated':
       return previousName && previousName !== name
-        ? `Changed: ${previousName} → ${name} (x${quantity})`
-        : `Changed: ${name} (x${quantity})`
+        ? t.pushReplaced(previousName, name, quantity)
+        : t.pushChanged(name, quantity)
     case 'checked':
-      return `Checked off: ${name}`
+      return t.pushChecked(name)
     case 'unchecked':
-      return `Unchecked: ${name}`
+      return t.pushUnchecked(name)
     default:
-      return `Removed: ${name}`
+      return t.pushRemoved(name)
   }
 }

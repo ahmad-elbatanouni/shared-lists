@@ -3,6 +3,7 @@
  * Every change is one transaction, so the two can never overwrite each other.
  */
 import { createStore, promisifyRequest } from 'idb-keyval'
+import { DEFAULT_LANG, type Lang } from './i18n'
 import type { Item, List, QueueOp } from './types'
 
 export interface State {
@@ -12,6 +13,8 @@ export interface State {
   lastSyncedAt: string | null
   /** This device's push subscription, if notifications are on. */
   pushEndpoint: string | null
+  /** The device's chosen language, for notifications. */
+  lang: Lang
   /** False until there is something cached to show. */
   hasCache: boolean
 }
@@ -22,6 +25,7 @@ export const emptyState: State = {
   queue: [],
   lastSyncedAt: null,
   pushEndpoint: null,
+  lang: DEFAULT_LANG,
   hasCache: false,
 }
 
@@ -31,6 +35,7 @@ const KEYS = {
   queue: 'offline_sync_queue',
   lastSyncedAt: 'last_synced_at',
   pushEndpoint: 'push_endpoint',
+  lang: 'lang',
 } as const
 type Field = keyof typeof KEYS
 const FIELDS = Object.keys(KEYS) as Field[]

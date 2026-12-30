@@ -3,6 +3,7 @@ import { toQuantity } from '../lib/quantity'
 import { store } from '../lib/store'
 import type { Item } from '../lib/types'
 import { Pencil, Trash } from './icons'
+import { useLang } from '../lib/lang'
 
 interface Props {
   listId?: string
@@ -11,23 +12,24 @@ interface Props {
 }
 
 export function ItemList({ listId, items, loading }: Props) {
+  const { t } = useLang()
   const left = items.filter((i) => !i.is_checked).length
 
   return (
     <section className="card">
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="font-serif text-xl font-bold">Your list</h2>
+        <h2 className="font-serif text-xl font-bold">{t.yourList}</h2>
         {!loading && (
           <span className="text-sm text-muted">
-            {left} {left === 1 ? 'item' : 'items'} left
+            {t.itemsLeft(left)}
           </span>
         )}
       </div>
 
       {loading ? (
-        <p className="py-6 text-center text-muted">Loading your shared lists…</p>
+        <p className="py-6 text-center text-muted">{t.loading}</p>
       ) : items.length === 0 ? (
-        <p className="py-6 text-center text-muted">Nothing here yet. Add your first item above.</p>
+        <p className="py-6 text-center text-muted">{t.empty}</p>
       ) : (
         <ul className="mt-2 divide-y divide-line">
           {items.map((item) => (
@@ -38,7 +40,7 @@ export function ItemList({ listId, items, loading }: Props) {
 
       {listId && left < items.length && (
         <button className="btn-ghost mt-3" onClick={() => store.clearChecked(listId)}>
-          Clear checked
+          {t.clearChecked}
         </button>
       )}
     </section>
@@ -46,6 +48,7 @@ export function ItemList({ listId, items, loading }: Props) {
 }
 
 function ItemRow({ item }: { item: Item }) {
+  const { t } = useLang()
   const [draft, setDraft] = useState<{ name: string; quantity: string } | null>(null)
 
   function save(event: FormEvent) {
@@ -74,7 +77,7 @@ function ItemRow({ item }: { item: Item }) {
             className="field min-w-40 flex-1"
             value={draft.name}
             onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-            aria-label="Item name"
+            aria-label={t.itemName}
             maxLength={200}
             dir="auto"
             autoFocus
@@ -88,11 +91,11 @@ function ItemRow({ item }: { item: Item }) {
             max={9999}
             value={draft.quantity}
             onChange={(e) => setDraft({ ...draft, quantity: e.target.value })}
-            aria-label="Quantity"
+            aria-label={t.quantity}
           />
-          <button className="btn-primary">Save</button>
+          <button className="btn-primary">{t.save}</button>
           <button type="button" className="btn-ghost" onClick={() => setDraft(null)}>
-            Cancel
+            {t.cancel}
           </button>
         </form>
       </li>
@@ -112,6 +115,7 @@ function ItemRow({ item }: { item: Item }) {
           {item.name}
         </span>
         <span
+          dir="ltr"
           className={`shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent-dark ${item.is_checked ? 'opacity-50' : ''}`}
         >
           x{item.quantity}
@@ -120,12 +124,12 @@ function ItemRow({ item }: { item: Item }) {
       <button
         className="btn-icon"
         onClick={() => setDraft({ name: item.name, quantity: String(item.quantity) })}
-        aria-label={`Edit ${item.name}`}
-        title="Edit"
+        aria-label={t.editItem(item.name)}
+        title={t.edit}
       >
         <Pencil className="size-4" />
       </button>
-      <button className="btn-icon" onClick={() => store.deleteItem(item.id)} aria-label={`Delete ${item.name}`} title="Delete">
+      <button className="btn-icon" onClick={() => store.deleteItem(item.id)} aria-label={t.deleteItem(item.name)} title={t.delete}>
         <Trash className="size-4" />
       </button>
     </li>

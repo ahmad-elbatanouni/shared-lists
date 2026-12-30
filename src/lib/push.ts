@@ -6,7 +6,7 @@ const vapidKey = import.meta.env.VITE_VAPID_PUBLIC_KEY
 export interface PushState {
   enabled: boolean
   busy: boolean
-  message: string | null
+  message: 'iosHint' | 'pushOffline' | 'blocked' | 'pushFailed' | null
   /** False until the current subscription has been looked up. */
   ready: boolean
   blocked: boolean
@@ -84,15 +84,15 @@ export async function refreshPush() {
 }
 
 export async function togglePush() {
-  if (needsInstall) return set({ message: 'Tap Share → Add to Home Screen first to enable notifications on iPhone.' })
-  if (!navigator.onLine) return set({ message: 'Connect to the internet to change notifications.' })
+  if (needsInstall) return set({ message: 'iosHint' })
+  if (!navigator.onLine) return set({ message: 'pushOffline' })
   set({ busy: true, message: null })
   try {
     // Asked first: iOS only allows the prompt directly after a tap.
     if (!state.enabled && (await Notification.requestPermission()) !== 'granted') {
       return set({
         blocked: isBlocked(),
-        message: 'Notifications are blocked. Allow them in your browser or phone settings.',
+        message: 'blocked',
       })
     }
     const registration = await navigator.serviceWorker.ready
@@ -114,7 +114,8 @@ export async function togglePush() {
       set({ enabled: true })
     }
   } catch (error) {
-    set({ message: `Couldn't change notifications: ${(error as Error).message}` })
+    console.warn('Could not change notifications', error)
+    set({ message: 'pushFailed' })
   } finally {
     set({ busy: false })
   }

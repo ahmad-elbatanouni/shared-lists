@@ -1,9 +1,11 @@
 import { useState, useSyncExternalStore } from 'react'
 import { pushStore, showPushButton, togglePush } from '../lib/push'
 import { Bell } from './icons'
+import { useLang } from '../lib/lang'
 
 /** Asks again on each launch until notifications are on. */
 export function NotificationPrompt() {
+  const { t } = useLang()
   const { ready, enabled, busy, blocked, needsInstall, message } = useSyncExternalStore(
     pushStore.subscribe,
     pushStore.getSnapshot,
@@ -12,27 +14,25 @@ export function NotificationPrompt() {
   if (!showPushButton || !ready || enabled || dismissed) return null
 
   return (
-    <aside className="card space-y-2 border-accent/40" aria-label="Turn on notifications">
+    <aside className="card space-y-2 border-accent/40" aria-label={t.turnOn}>
       <p className="flex items-start gap-2 font-medium">
         <Bell className="mt-0.5 size-5 shrink-0 text-accent" />
-        Get notified when someone changes a list, and keep it up to date for when you're offline.
+        {t.promptText}
       </p>
       {needsInstall && (
-        <p className="text-sm text-muted">Tap Share → Add to Home Screen first to enable notifications on iPhone.</p>
+        <p className="text-sm text-muted">{t.iosHint}</p>
       )}
       {blocked && (
-        <p className="text-sm text-muted">
-          Notifications are blocked. Allow them for this app in your browser or phone settings, then reopen it.
-        </p>
+        <p className="text-sm text-muted">{t.blocked}</p>
       )}
-      {message && !needsInstall && !blocked && <p className="text-sm text-accent-dark">{message}</p>}
+      {message && !needsInstall && !blocked && <p className="text-sm text-accent-dark">{t[message]}</p>}
       <div className="flex justify-end gap-2">
         <button className="btn-ghost" onClick={() => setDismissed(true)}>
-          Not now
+          {t.notNow}
         </button>
         {!needsInstall && !blocked && (
           <button className="btn-primary" onClick={() => void togglePush()} disabled={busy}>
-            {busy ? 'Turning on…' : 'Turn on notifications'}
+            {busy ? t.turningOn : t.turnOn}
           </button>
         )}
       </div>

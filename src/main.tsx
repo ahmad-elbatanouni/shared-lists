@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import App from './App'
 import './lib/install' // listen before the browser fires beforeinstallprompt
+import './lib/lang' // sets the page direction before the first paint
 import './index.css'
 
 registerSW({
