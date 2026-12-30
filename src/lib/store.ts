@@ -1,83 +1,83 @@
+import { announceChange, CHANNEL, emptyState, migrateFromLocalStorage, transact, type State } from './db'
 import { applyQueue, enqueue, type Data, type NewOp } from './queue'
 import { DEFAULT_LIST_ID, DEFAULT_LIST_NAME, type Item, type List, type QueueOp } from './types'
 
-const KEYS = {
-  lists: 'lists_cache',
-  items: 'list_items_cache',
-  queue: 'offline_sync_queue',
-  lastSynced: 'last_synced_at',
-} as const
-
-export interface Snapshot extends Data {
-  queue: QueueOp[]
-  lastSyncedAt: string | null
-  /** False until there is something cached to show. */
-  hasCache: boolean
+export interface Snapshot extends State {
+  /** False until the local database has been read. */
+  ready: boolean
 }
 
-function parse<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key)
-    return raw ? (JSON.parse(raw) as T) : fallback
-  } catch {
-    return fallback
-  }
-}
-
-function read(): Snapshot {
-  return {
-    lists: parse<List[]>(KEYS.lists, []),
-    items: parse<Item[]>(KEYS.items, []),
-    queue: parse<QueueOp[]>(KEYS.queue, []),
-    lastSyncedAt: localStorage.getItem(KEYS.lastSynced),
-    hasCache: localStorage.getItem(KEYS.lists) !== null,
-  }
-}
-
-let snapshot = read()
+let snapshot: Snapshot = { ...emptyState, ready: false }
 const listeners = new Set<() => void>()
 const mutationListeners = new Set<() => void>()
+/** Optimistic changes not yet written; the screen is ahead of the database. */
+let writing = 0
 
-const emit = () => listeners.forEach((fn) => fn())
-
-function write(next: Partial<Snapshot>) {
-  snapshot = { ...snapshot, ...next }
-  if (next.lists) snapshot.hasCache = true
-  try {
-    // The queue goes first: it is the part that must not be lost.
-    if (next.queue) localStorage.setItem(KEYS.queue, JSON.stringify(next.queue))
-    if (next.lists) localStorage.setItem(KEYS.lists, JSON.stringify(next.lists))
-    if (next.items) localStorage.setItem(KEYS.items, JSON.stringify(next.items))
-    if (next.lastSyncedAt) localStorage.setItem(KEYS.lastSynced, next.lastSyncedAt)
-  } catch (error) {
-    console.error('Could not save to localStorage', error)
-  }
-  emit()
+function show(state: State) {
+  snapshot = { ...state, ready: true }
+  listeners.forEach((fn) => fn())
 }
 
-// Another tab changed the data.
-window.addEventListener('storage', () => {
-  snapshot = read()
-  emit()
-})
+async function reload() {
+  const state = await transact()
+  if (!writing) show(state)
+}
 
-/** Applies ops to the cache and the queue in one step (optimistic update). */
-function commit(ops: NewOp[]) {
+/** Resolves once earlier data is migrated and on screen. */
+const ready = migrateFromLocalStorage()
+  .catch((error) => console.error('Migration failed', error))
+  .then(reload)
+  .catch((error) => console.error('Could not open the local database', error))
+
+// Another tab, or the service worker, changed the data.
+new BroadcastChannel(CHANNEL).onmessage = () => void reload()
+document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void reload())
+
+async function update(change: (state: State) => Partial<State> | void): Promise<State> {
+  await ready
+  const state = await transact(change)
+  if (!writing) show(state)
+  announceChange()
+  return state
+}
+
+/** Applies ops to the cache and the queue in one step. */
+function apply(state: State, ops: NewOp[]): Partial<State> | void {
   if (!ops.length) return
-  const current = read()
-  let { queue } = current
-  let data: Data = current
+  let { queue } = state
+  let data: Data = state
   for (const op of ops) {
     queue = enqueue(queue, op)
     data = applyQueue(data, [{ ...op, keepExisting: false, opId: '', rev: 0 }])
   }
-  write({ ...data, queue })
-  mutationListeners.forEach((fn) => fn())
+  return { ...data, queue }
+}
+
+/** Shows a change at once, then saves it. */
+function commit(build: (state: State) => NewOp[]) {
+  const change = (state: State) => apply(state, build(state))
+  const preview = change(snapshot)
+  if (preview) show({ ...snapshot, ...preview })
+  writing++
+  void ready
+    .then(() => transact(change))
+    .then(
+      (state) => {
+        if (!--writing) show(state)
+        announceChange()
+        mutationListeners.forEach((fn) => fn())
+      },
+      (error) => {
+        writing--
+        console.error('Could not save the change', error)
+        void reload()
+      },
+    )
 }
 
 /** A placeholder list has to reach the server before anything that depends on it. */
-function realise(listId: string): NewOp[] {
-  const list = read().lists.find((l) => l.id === listId)
+function realise(state: State, listId: string): NewOp[] {
+  const list = state.lists.find((l) => l.id === listId)
   if (!list?.placeholder) return []
   const { placeholder: _, ...row } = list
   return [{ table: 'lists', type: 'INSERT', id: row.id, payload: row, keepExisting: true }]
@@ -93,7 +93,11 @@ export const store = {
     return () => void listeners.delete(fn)
   },
   getSnapshot: () => snapshot,
-  read,
+  /** The saved state, which may include changes made by the service worker. */
+  read: async () => {
+    await ready
+    return transact()
+  },
   onMutation(fn: () => void) {
     mutationListeners.add(fn)
     return () => void mutationListeners.delete(fn)
@@ -101,19 +105,19 @@ export const store = {
 
   /** Shows the default list when there is nothing cached and no server to ask. */
   ensureDefaultList() {
-    if (!read().lists.length) write({ lists: [{ ...defaultList(), placeholder: true }] })
+    return update((s) => (s.lists.length ? undefined : { lists: [{ ...defaultList(), placeholder: true }] }))
   },
 
   createList(name: string): string {
     const list: List = { id: crypto.randomUUID(), name: name.trim(), created_at: now() }
-    commit([{ table: 'lists', type: 'INSERT', id: list.id, payload: list }])
+    commit(() => [{ table: 'lists', type: 'INSERT', id: list.id, payload: list }])
     return list.id
   },
   renameList(id: string, name: string) {
-    commit([...realise(id), { table: 'lists', type: 'UPDATE', id, payload: { name: name.trim() } }])
+    commit((s) => [...realise(s, id), { table: 'lists', type: 'UPDATE', id, payload: { name: name.trim() } }])
   },
   deleteList(id: string) {
-    if (id !== DEFAULT_LIST_ID) commit([{ table: 'lists', type: 'DELETE', id }])
+    if (id !== DEFAULT_LIST_ID) commit(() => [{ table: 'lists', type: 'DELETE', id }])
   },
 
   addItem(listId: string, name: string, quantity: number) {
@@ -126,49 +130,53 @@ export const store = {
       is_checked: false,
       created_at: stamp,
       updated_at: stamp,
+      // So this device is not notified about its own item.
+      ...(snapshot.pushEndpoint && { sender_endpoint: snapshot.pushEndpoint }),
     }
-    commit([...realise(listId), { table: 'list_items', type: 'INSERT', id: item.id, payload: item }])
+    commit((s) => [...realise(s, listId), { table: 'list_items', type: 'INSERT', id: item.id, payload: item }])
   },
   updateItem(id: string, patch: Partial<Pick<Item, 'name' | 'quantity' | 'is_checked'>>) {
-    commit([{ table: 'list_items', type: 'UPDATE', id, payload: { ...patch, updated_at: now() } }])
+    const payload = { ...patch, updated_at: now() }
+    commit(() => [{ table: 'list_items', type: 'UPDATE', id, payload }])
   },
   deleteItem(id: string) {
-    commit([{ table: 'list_items', type: 'DELETE', id }])
+    commit(() => [{ table: 'list_items', type: 'DELETE', id }])
   },
   clearChecked(listId: string) {
-    commit(
-      read()
-        .items.filter((i) => i.list_id === listId && i.is_checked)
+    commit((s) =>
+      s.items
+        .filter((i) => i.list_id === listId && i.is_checked)
         .map((i) => ({ table: 'list_items', type: 'DELETE', id: i.id })),
     )
   },
 
+  setPushEndpoint: (pushEndpoint: string | null) => update(() => ({ pushEndpoint })),
+
   // ---- used by the sync engine ----
 
   markAttempted(opId: string) {
-    write({ queue: read().queue.map((o) => (o.opId === opId ? { ...o, attempted: true } : o)) })
+    return update((s) => ({ queue: s.queue.map((o) => (o.opId === opId ? { ...o, attempted: true } : o)) }))
   },
   /** Removes a sent op, unless more changes were merged into it while it was in flight. */
   settle(sent: QueueOp) {
-    write({ queue: read().queue.filter((o) => !(o.opId === sent.opId && o.rev === sent.rev)) })
+    return update((s) => ({ queue: s.queue.filter((o) => !(o.opId === sent.opId && o.rev === sent.rev)) }))
   },
   /** Takes a fresh server snapshot; pending local changes stay on top. */
-  replaceFromServer(server: Data) {
-    const { queue } = read()
-    const data = applyQueue(server, queue)
-    write({ ...data, lastSyncedAt: now() })
-    if (!data.lists.length) {
+  async replaceFromServer(server: Data) {
+    const state = await update((s) => ({ ...applyQueue(server, s.queue), lastSyncedAt: now() }))
+    if (!state.lists.length) {
       const list = defaultList()
-      commit([{ table: 'lists', type: 'INSERT', id: list.id, payload: list, keepExisting: true }])
+      commit(() => [{ table: 'lists', type: 'INSERT', id: list.id, payload: list, keepExisting: true }])
     }
   },
   /** Applies a realtime change, unless a local change to that record is pending. */
   applyRemote(op: NewOp) {
-    const current = read()
     const listId = op.payload?.list_id
-    const pending = current.queue.some(
-      (q) => q.id === op.id || (q.table === 'lists' && q.type === 'DELETE' && q.id === listId),
-    )
-    if (!pending) write(applyQueue(current, [{ ...op, opId: '', rev: 0 }]))
+    return update((s) => {
+      const pending = s.queue.some(
+        (q) => q.id === op.id || (q.table === 'lists' && q.type === 'DELETE' && q.id === listId),
+      )
+      return pending ? undefined : applyQueue(s, [{ ...op, opId: '', rev: 0 }])
+    })
   },
 }

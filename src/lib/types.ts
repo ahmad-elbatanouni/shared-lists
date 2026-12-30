@@ -17,6 +17,8 @@ export interface Item {
   is_checked: boolean
   updated_at: string
   created_at: string
+  /** Push endpoint of the device that added it, which is not notified. */
+  sender_endpoint?: string
 }
 
 export type Table = 'lists' | 'list_items'

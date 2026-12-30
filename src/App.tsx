@@ -6,6 +6,7 @@ import { ListBar } from './components/ListBar'
 import { PasswordScreen } from './components/PasswordScreen'
 import { StatusBar } from './components/StatusBar'
 import { authStore } from './lib/auth'
+import { refreshPush } from './lib/push'
 import { findList } from './lib/slug'
 import { store } from './lib/store'
 import { startSync, syncStore } from './lib/sync'
@@ -20,7 +21,7 @@ export default function App() {
 }
 
 function Lists() {
-  const { lists, items, hasCache, queue, lastSyncedAt } = useSyncExternalStore(
+  const { lists, items, ready, hasCache, queue, lastSyncedAt } = useSyncExternalStore(
     store.subscribe,
     store.getSnapshot,
   )
@@ -29,6 +30,14 @@ function Lists() {
   const [wanted, setWanted] = useState(() => urlParam() ?? localStorage.getItem(ACTIVE_KEY))
 
   useEffect(() => startSync(), [])
+  useEffect(() => void refreshPush(), [])
+  // A notification was tapped while the app was already open.
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) =>
+      event.data?.type === 'open-list' && event.data.listId && setWanted(event.data.listId)
+    navigator.serviceWorker?.addEventListener('message', onMessage)
+    return () => navigator.serviceWorker?.removeEventListener('message', onMessage)
+  }, [])
   useEffect(() => {
     const onPop = () => setWanted(urlParam())
     window.addEventListener('popstate', onPop)
@@ -38,7 +47,7 @@ function Lists() {
   const found = findList(lists, wanted)
   const active = found ?? lists.find((l) => l.id === DEFAULT_LIST_ID) ?? lists[0]
   // A linked list may not be on this device yet; don't overwrite the URL while waiting for it.
-  const waiting = !!wanted && !found && !lastSyncedAt
+  const waiting = !ready || (!!wanted && !found && !lastSyncedAt)
 
   useEffect(() => {
     if (!active || waiting) return
@@ -59,7 +68,7 @@ function Lists() {
       <ListBar lists={lists} activeId={active?.id} onSelect={setWanted} />
       <StatusBar state={syncState} pending={queue.length} lastSyncedAt={lastSyncedAt} />
       {active && <AddItemCard key={`add-${active.id}`} listId={active.id} />}
-      <ItemList key={`items-${active?.id}`} listId={active?.id} items={listItems} loading={!hasCache} />
+      <ItemList key={`items-${active?.id}`} listId={active?.id} items={listItems} loading={!ready || !hasCache} />
       <footer className="mt-auto pt-4 text-center text-sm text-muted">
         Shared with everyone who has the password · No account needed
       </footer>

@@ -18,6 +18,19 @@ create table if not exists public.list_items (
 
 create index if not exists list_items_list_id_idx on public.list_items (list_id);
 
+-- Push notifications -----------------------------------------------------------
+
+-- The device that added the item, so it is not notified about it.
+alter table public.list_items add column if not exists sender_endpoint text;
+
+create table if not exists public.push_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  endpoint text unique not null,
+  p256dh text not null,
+  auth text not null,
+  created_at timestamptz not null default now()
+);
+
 -- Limits. Anyone with the public key can write without going through the app, so
 -- the database has to stop entries that would swamp the devices downloading them.
 alter table public.lists drop constraint if exists lists_name_length;
@@ -88,3 +101,17 @@ begin
     end if;
   end loop;
 end $$;
+
+-- Household only, like the lists: whoever can add a subscription receives item names.
+alter table public.push_subscriptions enable row level security;
+revoke all on public.push_subscriptions from anon;
+grant select, insert, update, delete on public.push_subscriptions to authenticated;
+
+drop policy if exists "Household only" on public.push_subscriptions;
+create policy "Household only" on public.push_subscriptions for all to authenticated
+  using ((select auth.jwt() ->> 'email') = 'household@lists.local')
+  with check ((select auth.jwt() ->> 'email') = 'household@lists.local');
+
+-- What the notify-new-item Edge Function needs.
+grant select on public.lists, public.list_items to service_role;
+grant select, delete on public.push_subscriptions to service_role;

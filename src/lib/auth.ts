@@ -1,3 +1,4 @@
+import { dropPush } from './push'
 import { supabase } from './supabase'
 
 /**
@@ -14,7 +15,10 @@ const listeners = new Set<() => void>()
 
 function set(value: boolean) {
   if (value) localStorage.setItem(FLAG, '1')
-  else localStorage.removeItem(FLAG)
+  else {
+    localStorage.removeItem(FLAG)
+    void dropPush()
+  }
   signedIn = value
   listeners.forEach((fn) => fn())
 }

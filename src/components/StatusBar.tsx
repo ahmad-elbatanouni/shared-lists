@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import { installStore } from '../lib/install'
+import { pushStore, showPushButton, togglePush } from '../lib/push'
 import { supabase } from '../lib/supabase'
 import { sync, type SyncState } from '../lib/sync'
-import { Refresh } from './icons'
+import { Bell, Refresh } from './icons'
 
 interface Props {
   state: SyncState
@@ -20,6 +21,7 @@ function formatTime(iso: string) {
 
 export function StatusBar({ state, pending, lastSyncedAt }: Props) {
   const canInstall = useSyncExternalStore(installStore.subscribe, installStore.canInstall)
+  const push = useSyncExternalStore(pushStore.subscribe, pushStore.getSnapshot)
   const offline = !supabase || !state.online || !!state.error || pending > 0
   const [label, dot] = state.syncing
     ? ['Syncing…', 'bg-accent animate-pulse']
@@ -49,12 +51,30 @@ export function StatusBar({ state, pending, lastSyncedAt }: Props) {
         >
           <Refresh className={`size-4 ${state.syncing ? 'animate-spin' : ''}`} />
         </button>
-        {canInstall && (
-          <button className="btn-primary ml-auto py-1.5" onClick={() => void installStore.install()}>
-            Install App
-          </button>
-        )}
+        <div className="ml-auto flex flex-wrap gap-2 empty:hidden">
+          {showPushButton && (
+            <button
+              className="btn-ghost border border-line py-1.5 aria-pressed:bg-accent-soft"
+              onClick={() => void togglePush()}
+              disabled={push.busy}
+              aria-pressed={push.enabled}
+            >
+              <Bell className="size-4" />
+              {push.enabled ? 'Notifications on' : 'Enable Notifications'}
+            </button>
+          )}
+          {canInstall && (
+            <button className="btn-primary py-1.5" onClick={() => void installStore.install()}>
+              Install App
+            </button>
+          )}
+        </div>
       </div>
+      {push.message && (
+        <p role="alert" className="rounded-xl bg-accent-soft px-3 py-2 text-sm text-accent-dark">
+          {push.message}
+        </p>
+      )}
       {message && <p className="text-xs text-muted">{message}</p>}
     </div>
   )

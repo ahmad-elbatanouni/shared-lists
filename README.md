@@ -32,9 +32,69 @@ Without credentials the app still runs, keeping lists on the current device only
 
 All paths are relative, so it works under `https://<user>.github.io/<repo>/`.
 
+## Push notifications
+
+When someone adds an item, the other devices get a notification, and the item is saved for offline use even if the app is closed.
+
+Do these in order. Replace `havxfcuabbivtulbxgji` if you use another Supabase project.
+
+### 1. Generate VAPID keys
+
+```bash
+npx web-push generate-vapid-keys
+```
+
+You get a **public** and a **private** key. Generate them once and keep them: with new keys, every device has to enable notifications again. Never commit the private key.
+
+### 2. Update the database
+
+In the Supabase SQL editor, run the whole of `supabase/schema.sql` again. Do this **before** publishing the new app. Your data is kept.
+
+### 3. Deploy the Edge Function and set its secrets
+
+```bash
+npx supabase login
+npx supabase functions deploy notify-new-item --no-verify-jwt --project-ref havxfcuabbivtulbxgji
+npx supabase secrets set --project-ref havxfcuabbivtulbxgji \
+  VAPID_PUBLIC_KEY=your-public-key \
+  VAPID_PRIVATE_KEY=your-private-key \
+  VAPID_SUBJECT=mailto:you@example.com
+```
+
+`VAPID_SUBJECT` is a contact address that push services can use to reach you. Secrets can also be entered in the dashboard under **Edge Functions → Secrets**, which keeps the private key out of your shell history.
+
+### 4. Create the Database Webhook
+
+In the dashboard, open **Integrations → Database Webhooks** (enable webhooks if asked) and create a hook:
+
+| Field | Value |
+| --- | --- |
+| Name | `notify-new-item` |
+| Table | `list_items` |
+| Events | **Insert** only |
+| Type | HTTP Request, `POST` |
+| URL | `https://havxfcuabbivtulbxgji.supabase.co/functions/v1/notify-new-item` |
+| Timeout | `5000` ms |
+
+### 5. Publish the app
+
+Add the **public** key as the GitHub repository secret `VITE_VAPID_PUBLIC_KEY` (and to `.env` for local use), then push to `main`.
+
+### 6. Enable on each device
+
+Open the app and tap **Enable Notifications**. On iPhone and iPad (iOS 16.4 or later), first use Share → Add to Home Screen and open the app from there.
+
+### Good to know
+
+- Only **new items** notify. Edits, check-offs and deletions appear at the next sync.
+- A push service holds messages for an offline phone for up to four weeks, but may drop some if many pile up. The next sync fetches everything anyway.
+- Delivery timing is up to the phone. Battery savers can delay it.
+- The function address is public, but it only sends what it reads from your database, so it can't be used to push made-up messages.
+- If a notification doesn't arrive, check **Edge Functions → notify-new-item → Logs**.
+
 ## Password
 
-Everyone in the household shares one password. Supabase checks it, and the database refuses requests without it. A device asks once and then stays signed in, unless its browser data is cleared.
+Everyone in the household shares one password. Supabase checks it, and the database refuses requests without it, including requests to receive notifications. A device asks once and then stays signed in, unless its browser data is cleared.
 
 Set it up once in the Supabase dashboard:
 
@@ -49,6 +109,8 @@ To sign every device out (for example after losing a phone), change the password
 ```sql
 delete from auth.sessions
 where user_id = (select id from auth.users where email = 'household@lists.local');
+-- Also stop notifications; devices that sign in again can re-enable them.
+delete from public.push_subscriptions;
 ```
 
 A device already signed in can keep its access for up to an hour after that.
@@ -61,7 +123,7 @@ A device already signed in can keep its access for up to an hour after that.
 
 ## How offline sync works
 
-- The screen is always drawn from `localStorage` (`lists_cache`, `list_items_cache`).
+- The screen is always drawn from IndexedDB (`lists_cache`, `list_items_cache`), which the app and the service worker share. Data from earlier versions is moved out of `localStorage` automatically.
 - Every change is applied there first and added to `offline_sync_queue`. Repeated changes to one record are merged.
 - Syncing sends the queue in order, then downloads fresh data and replays anything still pending on top of it.
 - It runs on launch, after each change, on reconnect, when the app becomes visible, every 30 minutes, and from the sync button. Failed attempts retry with increasing delays.
@@ -71,5 +133,5 @@ A device already signed in can keep its access for up to an hour after that.
 
 - **Conflicts:** only changed fields are sent. If two devices change the same field, the one that syncs last wins, even if its edit was made earlier.
 - **Rejected changes:** a change the database can never accept (such as adding to a list someone else deleted) is discarded, and the app says so.
-- **Background sync:** Periodic Background Sync exists only in Chromium, for installed apps. The service worker can't read `localStorage`, so it only tells *open* windows to sync. A closed app syncs when next opened.
+- **Background sync:** Periodic Background Sync exists only in Chromium, for installed apps. The server login belongs to the app, so the service worker only tells *open* windows to sync. A closed app gets new items through push and does a full sync when next opened.
 - **Install button:** appears only in browsers that fire `beforeinstallprompt`. On iOS use Share → Add to Home Screen.

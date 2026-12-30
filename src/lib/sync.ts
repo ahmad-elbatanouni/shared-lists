@@ -42,8 +42,8 @@ async function send(op: QueueOp) {
 
 async function flush() {
   let rejected: string | null = null
-  for (let op = store.read().queue[0]; op; op = store.read().queue[0]) {
-    store.markAttempted(op.opId)
+  for (let op = (await store.read()).queue[0]; op; op = (await store.read()).queue[0]) {
+    await store.markAttempted(op.opId)
     const error = await send(op)
     if (error) {
       // Data and constraint errors (e.g. the parent list was deleted elsewhere)
@@ -52,7 +52,7 @@ async function flush() {
       console.warn('Dropping a change the server rejected', op, error)
       rejected = 'A change could not be saved and was discarded.'
     }
-    store.settle(op)
+    await store.settle(op)
   }
   return rejected
 }
@@ -77,7 +77,7 @@ async function syncOnce() {
   const rejected = await flush()
   const lists = await fetchAll<List>('lists')
   const items = await fetchAll<Item>('list_items')
-  store.replaceFromServer({ lists, items })
+  await store.replaceFromServer({ lists, items })
   return rejected
 }
 
@@ -101,7 +101,7 @@ async function run() {
     retryDelay = 5000
   } catch (error) {
     console.warn('Sync failed', error)
-    store.ensureDefaultList()
+    await store.ensureDefaultList()
     setState({ error: (error as { message?: string }).message ?? 'Sync failed' })
     retryTimer = window.setTimeout(sync, retryDelay)
     retryDelay = Math.min(retryDelay * 2, 5 * 60 * 1000)
@@ -113,8 +113,7 @@ async function run() {
 /** Flushes the queue, then pulls fresh data. Safe to call at any time. */
 export function sync(): Promise<void> {
   if (!supabase || !navigator.onLine) {
-    store.ensureDefaultList()
-    return Promise.resolve()
+    return store.ensureDefaultList().then(() => {})
   }
   if (running) {
     again = true
@@ -134,7 +133,7 @@ function subscribeRealtime() {
       // An in-progress pull may be older than this event, so pull once more.
       if (running) again = true
       // INSERT also covers UPDATE: it replaces the cached row.
-      store.applyRemote({ table, type: deleted ? 'DELETE' : 'INSERT', id: row.id, payload: row })
+      void store.applyRemote({ table, type: deleted ? 'DELETE' : 'INSERT', id: row.id, payload: row })
     })
   }
   // Database changes only start flowing at this message, which arrives after the
