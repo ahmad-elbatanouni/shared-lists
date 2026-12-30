@@ -48,6 +48,7 @@ Deno.serve(async (request) => {
     list: change.list,
     item: change.item ?? undefined,
     previousName: change.previous_name ?? undefined,
+    actor: change.actor_name ?? undefined,
   })
 
   let sent = 0

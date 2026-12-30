@@ -17,6 +17,8 @@ export interface Item {
   is_checked: boolean
   updated_at: string
   created_at: string
+  /** Set by the database from the name on the adding device. */
+  added_by?: string | null
 }
 
 export type Table = 'lists' | 'list_items'

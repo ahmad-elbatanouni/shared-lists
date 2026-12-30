@@ -3,16 +3,20 @@ import { AddItemCard } from './components/AddItemCard'
 import { Header } from './components/Header'
 import { ItemList } from './components/ItemList'
 import { ListBar } from './components/ListBar'
+import { NameCard } from './components/NameCard'
 import { NotificationPrompt } from './components/NotificationPrompt'
 import { PasswordScreen } from './components/PasswordScreen'
 import { StatusBar } from './components/StatusBar'
+import { UndoBar } from './components/UndoBar'
 import { authStore } from './lib/auth'
 import { refreshPush } from './lib/push'
 import { useLang } from './lib/lang'
+import { useName } from './lib/name'
 import { findList } from './lib/slug'
 import { store } from './lib/store'
 import { startSync, syncStore } from './lib/sync'
 import { DEFAULT_LIST_ID } from './lib/types'
+import { undoStore } from './lib/undo'
 
 const ACTIVE_KEY = 'active_list_id'
 const urlParam = () => new URLSearchParams(location.search).get('list')
@@ -63,19 +67,32 @@ function Lists() {
     }
   }, [active?.id, waiting, wanted])
 
-  const listItems = items.filter((i) => i.list_id === active?.id)
+  const deleting = useSyncExternalStore(undoStore.subscribe, undoStore.getSnapshot)
+  const listItems = items.filter((i) => i.list_id === active?.id && !deleting.includes(i.id))
+  const name = useName()
+  const [editingName, setEditingName] = useState(false)
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-4 px-4 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pt-10">
       <Header key={`header-${active?.id}`} list={active} />
       <ListBar lists={lists} activeId={active?.id} onSelect={setWanted} />
       <StatusBar state={syncState} pending={queue.length} lastSyncedAt={lastSyncedAt} />
-      <NotificationPrompt />
-      {active && <AddItemCard key={`add-${active.id}`} listId={active.id} />}
+      {/* One question at a time. */}
+      {name === null || editingName ? (
+        <NameCard current={name ?? ''} onClose={editingName ? () => setEditingName(false) : undefined} />
+      ) : (
+        <NotificationPrompt />
+      )}
+      {active && <AddItemCard key={`add-${active.id}`} listId={active.id} items={listItems} />}
       <ItemList key={`items-${active?.id}`} listId={active?.id} items={listItems} loading={!ready || !hasCache} />
-      <footer className="mt-auto pt-4 text-center text-sm text-muted">
-        {t.footer}
+      <footer className="mt-auto space-y-1 pt-4 pb-12 text-center text-sm text-muted">
+        <button className="btn-ghost" onClick={() => setEditingName(true)}>
+          {t.yourName}
+          {name && <bdi>: {name}</bdi>}
+        </button>
+        <p>{t.footer}</p>
       </footer>
+      <UndoBar />
     </main>
   )
 }

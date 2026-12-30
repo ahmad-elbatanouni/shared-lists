@@ -138,15 +138,8 @@ export const store = {
     const payload = { ...patch, updated_at: now() }
     commit(() => [{ table: 'list_items', type: 'UPDATE', id, payload }])
   },
-  deleteItem(id: string) {
-    commit(() => [{ table: 'list_items', type: 'DELETE', id }])
-  },
-  clearChecked(listId: string) {
-    commit((s) =>
-      s.items
-        .filter((i) => i.list_id === listId && i.is_checked)
-        .map((i) => ({ table: 'list_items', type: 'DELETE', id: i.id })),
-    )
+  deleteItems(ids: string[]) {
+    commit(() => ids.map((id) => ({ table: 'list_items', type: 'DELETE', id })))
   },
 
   setLang: (lang: Lang) => update(() => ({ lang })),

@@ -1,8 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { toQuantity } from '../lib/quantity'
 import { store } from '../lib/store'
+import { formatTime } from '../lib/time'
+import { deleteWithUndo } from '../lib/undo'
 import type { Item } from '../lib/types'
 import { Pencil, Trash } from './icons'
+import { QuantityStepper } from './QuantityStepper'
 import { useLang } from '../lib/lang'
 
 interface Props {
@@ -39,7 +42,10 @@ export function ItemList({ listId, items, loading }: Props) {
       )}
 
       {listId && left < items.length && (
-        <button className="btn-ghost mt-3" onClick={() => store.clearChecked(listId)}>
+        <button
+          className="btn-ghost mt-3"
+          onClick={() => deleteWithUndo(items.filter((i) => i.is_checked).map((i) => i.id))}
+        >
           {t.clearChecked}
         </button>
       )}
@@ -48,7 +54,7 @@ export function ItemList({ listId, items, loading }: Props) {
 }
 
 function ItemRow({ item }: { item: Item }) {
-  const { t } = useLang()
+  const { lang, t } = useLang()
   const [draft, setDraft] = useState<{ name: string; quantity: string } | null>(null)
 
   function save(event: FormEvent) {
@@ -83,16 +89,7 @@ function ItemRow({ item }: { item: Item }) {
             autoFocus
             required
           />
-          <input
-            className="field w-20"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={9999}
-            value={draft.quantity}
-            onChange={(e) => setDraft({ ...draft, quantity: e.target.value })}
-            aria-label={t.quantity}
-          />
+          <QuantityStepper value={draft.quantity} onChange={(quantity) => setDraft({ ...draft, quantity })} />
           <button className="btn-primary">{t.save}</button>
           <button type="button" className="btn-ghost" onClick={() => setDraft(null)}>
             {t.cancel}
@@ -111,8 +108,16 @@ function ItemRow({ item }: { item: Item }) {
           checked={item.is_checked}
           onChange={(e) => store.updateItem(item.id, { is_checked: e.target.checked })}
         />
-        <span className={`min-w-0 wrap-anywhere ${item.is_checked ? 'text-muted line-through' : ''}`} dir="auto">
-          {item.name}
+        <span className="min-w-0 wrap-anywhere">
+          <bdi className={item.is_checked ? 'text-muted line-through' : ''}>{item.name}</bdi>
+          <span className="block text-xs text-muted">
+            {item.added_by && (
+              <>
+                <bdi>{item.added_by}</bdi> ·{' '}
+              </>
+            )}
+            <time dateTime={item.created_at}>{formatTime(item.created_at, lang)}</time>
+          </span>
         </span>
         <span
           dir="ltr"
@@ -129,7 +134,7 @@ function ItemRow({ item }: { item: Item }) {
       >
         <Pencil className="size-4" />
       </button>
-      <button className="btn-icon" onClick={() => store.deleteItem(item.id)} aria-label={t.deleteItem(item.name)} title={t.delete}>
+      <button className="btn-icon" onClick={() => deleteWithUndo([item.id])} aria-label={t.deleteItem(item.name)} title={t.delete}>
         <Trash className="size-4" />
       </button>
     </li>

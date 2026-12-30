@@ -5,22 +5,12 @@ import { supabase } from '../lib/supabase'
 import { sync, type SyncState } from '../lib/sync'
 import { Bell, Refresh } from './icons'
 import { useLang } from '../lib/lang'
-import type { Lang } from '../lib/i18n'
+import { formatTime } from '../lib/time'
 
 interface Props {
   state: SyncState
   pending: number
   lastSyncedAt: string | null
-}
-
-function formatTime(iso: string, lang: Lang) {
-  const date = new Date(iso)
-  // Western digits, to match what the number fields show.
-  const locale = lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en'
-  const time = date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
-  return date.toDateString() === new Date().toDateString()
-    ? time
-    : `${date.toLocaleDateString(locale, { day: 'numeric', month: 'short' })}, ${time}`
 }
 
 export function StatusBar({ state, pending, lastSyncedAt }: Props) {

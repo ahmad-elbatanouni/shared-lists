@@ -47,3 +47,12 @@
 :root:lang(ar) {
   --font-serif: var(--font-sans);
 }
+
+/* The stepper has its own buttons. */
+.quantity-input {
+  appearance: textfield;
+}
+.quantity-input::-webkit-inner-spin-button,
+.quantity-input::-webkit-outer-spin-button {
+  appearance: none;
+}

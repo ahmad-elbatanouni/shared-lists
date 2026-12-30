@@ -97,6 +97,13 @@ Open the app and tap **Enable Notifications**. On iPhone and iPad (iOS 16.4 or l
 
 The app opens in Egyptian Arabic; each device can switch to English with the button at the top, and notifications follow that choice. All text is in [`src/lib/i18n.ts`](src/lib/i18n.ts). The installed app's name is Arabic for everyone.
 
+## Everyday features
+
+- **Undo:** deleted items can be restored for six seconds. Nothing is sent, and nobody is notified, until then.
+- **Suggestions:** typing offers past items with their last quantity. Each device learns them from the items it has seen.
+- **Duplicates:** adding something already on the list offers to raise its quantity; adding something already bought puts it back.
+- **Names:** each device can give a name, shown under the items it adds and in notifications. It is a label, not a login. Needs the current `schema.sql` and Edge Function.
+
 ## Password
 
 Everyone in the household shares one password. Supabase checks it, and the database refuses requests without it, including requests to receive notifications. A device asks once and then stays signed in, unless its browser data is cleared.

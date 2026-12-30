@@ -48,6 +48,10 @@ suite('mergePush', () => {
     expect(say({ ...added, action: 'deleted' }, 'ar')).toBe('اتمسح: Nails')
   })
 
+  it('names who did it', () => {
+    expect(describe({ ...added, actor: 'ماما' }, strings.en)).toContain('· \u2068ماما\u2069')
+  })
+
   it('counts in Egyptian Arabic', () => {
     expect([0, 1, 2, 3, 11].map(strings.ar.itemsLeft)).toEqual([
       'مفيش حاجة فاضلة',

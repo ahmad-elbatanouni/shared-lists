@@ -43,6 +43,8 @@ const en = {
   itemName: 'Item name',
   itemPlaceholder: 'e.g. Oat milk',
   quantity: 'Quantity',
+  less: 'Decrease',
+  more: 'Increase',
   addItem: 'Add item',
   yourList: 'Your list',
   itemsLeft: (n: number) => `${n} ${n === 1 ? 'item' : 'items'} left`,
@@ -53,6 +55,17 @@ const en = {
   editItem: (name: string) => `Edit ${q(name)}`,
   delete: 'Delete',
   deleteItem: (name: string) => `Delete ${q(name)}`,
+
+  undo: 'Undo',
+  deleted: (n: number) => (n === 1 ? 'Item deleted' : `${n} items deleted`),
+  suggestions: 'Suggestions',
+  alreadyThere: (name: string, n: number) => `${q(name)} is already on the list (${times(n)}).`,
+  makeIt: (n: number) => `Make it ${times(n)}`,
+  addSeparately: 'Add separately',
+  nameQuestion: "What's your name?",
+  namePlaceholder: 'e.g. Mum',
+  nameHint: 'It appears next to what you add, and in the others’ notifications.',
+  yourName: 'Your name',
 
   passwordIntro: 'Enter the household password. You only need to do this once on this device.',
   password: 'Password',
@@ -80,7 +93,7 @@ const en = {
   pushChanged: (name: string, n: number) => `Changed: ${q(name)} (${times(n)})`,
   pushReplaced: (from: string, name: string, n: number) => `Changed: ${q(from)} → ${q(name)} (${times(n)})`,
   pushChecked: (name: string) => `Checked off: ${q(name)}`,
-  pushUnchecked: (name: string) => `Unchecked: ${q(name)}`,
+  pushBack: (name: string, n: number) => `Back on the list: ${q(name)} (${times(n)})`,
   pushRemoved: (name: string) => `Removed: ${q(name)}`,
 }
 
@@ -121,6 +134,8 @@ const ar: Strings = {
   itemName: 'اسم الحاجة',
   itemPlaceholder: 'مثلًا: لبن',
   quantity: 'العدد',
+  less: 'قلّل',
+  more: 'زوّد',
   addItem: 'ضيف',
   yourList: 'قايمتك',
   itemsLeft: (n) =>
@@ -140,6 +155,17 @@ const ar: Strings = {
   editItem: (name) => `عدّل ${q(name)}`,
   delete: 'مسح',
   deleteItem: (name) => `امسح ${q(name)}`,
+
+  undo: 'تراجع',
+  deleted: (n) => (n === 1 ? 'اتمسحت حاجة' : n === 2 ? 'اتمسحت حاجتين' : n <= 10 ? `اتمسح ${n} حاجات` : `اتمسح ${n} حاجة`),
+  suggestions: 'اقتراحات',
+  alreadyThere: (name, n) => `${q(name)} موجود في القايمة (${times(n)}).`,
+  makeIt: (n) => `خليه ${times(n)}`,
+  addSeparately: 'ضيفه لوحده',
+  nameQuestion: 'اسمك إيه؟',
+  namePlaceholder: 'مثلًا: ماما',
+  nameHint: 'هيظهر جنب اللي بتضيفه، وفي الإشعارات عند الباقيين.',
+  yourName: 'اسمك',
 
   passwordIntro: 'اكتب كلمة سر البيت. هتكتبها مرة واحدة بس على الجهاز ده.',
   password: 'كلمة السر',
@@ -167,7 +193,7 @@ const ar: Strings = {
   pushChanged: (name, n) => `اتعدّل: ${q(name)} (${times(n)})`,
   pushReplaced: (from, name, n) => `${q(from)} بقى ${q(name)} (${times(n)})`,
   pushChecked: (name) => `اتعلّم عليه: ${q(name)}`,
-  pushUnchecked: (name) => `اتشالت العلامة: ${q(name)}`,
+  pushBack: (name, n) => `رجع للقايمة: ${q(name)} (${times(n)})`,
   pushRemoved: (name) => `اتمسح: ${q(name)}`,
 }
 

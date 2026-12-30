@@ -52,7 +52,7 @@ async function handlePush(data: PushMessageData | null) {
     lang,
     dir,
     // Buzz again for new items and deleted lists; update quietly otherwise.
-    renotify: ['added', 'list_deleted'].includes(payload.action ?? 'added'),
+    renotify: ['added', 'unchecked', 'list_deleted'].includes(payload.action ?? 'added'),
     data: { listId: payload.listId, lines },
   }
   await self.registration.showNotification(listTitle(payload.list, t), options)

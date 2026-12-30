@@ -12,6 +12,8 @@ export interface PushPayload {
   /** Missing for changes to the list itself. */
   item?: Item
   previousName?: string
+  /** Who made the change, if they gave a name. */
+  actor?: string
 }
 
 /**
@@ -43,8 +45,13 @@ export function mergePush(data: Data & { queue: QueueOp[] }, payload: PushPayloa
   return applyQueue({ lists, items: [...others, item] }, [])
 }
 
-/** One line of a notification. */
-export function describe({ action = 'added', item, previousName }: PushPayload, t: Strings): string {
+/** One line of a notification. The name follows it, which avoids gendered verbs in Arabic. */
+export function describe(payload: PushPayload, t: Strings): string {
+  const line = what(payload, t)
+  return payload.actor ? `${line} · \u2068${payload.actor}\u2069` : line
+}
+
+function what({ action = 'added', item, previousName }: PushPayload, t: Strings): string {
   if (action === 'list_deleted') return t.pushListDeleted
   if (action === 'list_renamed') return t.pushRenamed(previousName ?? '')
   const { name, quantity } = item!
@@ -58,7 +65,7 @@ export function describe({ action = 'added', item, previousName }: PushPayload, 
     case 'checked':
       return t.pushChecked(name)
     case 'unchecked':
-      return t.pushUnchecked(name)
+      return t.pushBack(name, quantity)
     default:
       return t.pushRemoved(name)
   }

@@ -1,4 +1,5 @@
 import { authStore } from './auth'
+import { encodeName, getName } from './name'
 import { store } from './store'
 import { supabase } from './supabase'
 import type { Item, List, QueueOp, Row, Table } from './types'
@@ -46,6 +47,8 @@ async function send(op: QueueOp) {
   // Tells the database which device made the change, so it is not notified.
   const { pushEndpoint } = await store.read()
   if (pushEndpoint) request.setHeader('x-push-endpoint', pushEndpoint)
+  const name = getName()
+  if (name) request.setHeader('x-actor', encodeName(name))
   return (await request).error
 }
 

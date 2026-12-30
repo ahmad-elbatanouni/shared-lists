@@ -43,9 +43,32 @@ create table if not exists public.changes (
   sender_endpoint text,
   created_at timestamptz not null default now()
 );
+alter table public.changes add column if not exists actor_name text;
+alter table public.list_items add column if not exists added_by text;
 alter table public.changes enable row level security;
 revoke all on public.changes from anon, authenticated;
 grant select on public.changes to service_role;
+
+-- The name the app sends (base64, as headers cannot carry Arabic). A bad value
+-- is ignored rather than blocking the change.
+create or replace function public.request_actor() returns text
+language plpgsql stable set search_path = '' as $$
+begin
+  return nullif(left(convert_from(decode(
+    nullif(current_setting('request.headers', true), '')::json ->> 'x-actor', 'base64'), 'UTF8'), 30), '');
+exception when others then
+  return null;
+end $$;
+
+create or replace function public.set_added_by() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  new.added_by := left(coalesce(public.request_actor(), new.added_by), 30);
+  return new;
+end $$;
+drop trigger if exists set_added_by on public.list_items;
+create trigger set_added_by before insert on public.list_items
+  for each row execute function public.set_added_by();
 
 create or replace function public.record_item_change() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -65,11 +88,13 @@ begin
     sender := coalesce(sender, new.sender_endpoint);
   else
     changed := new;
-    if new.name <> old.name or new.quantity <> old.quantity then
+    if old.is_checked and not new.is_checked then
+      what := 'unchecked'; -- back on the list
+    elsif new.name <> old.name or new.quantity <> old.quantity then
       what := 'updated';
       old_name := old.name;
     elsif new.is_checked <> old.is_checked then
-      what := case when new.is_checked then 'checked' else 'unchecked' end;
+      what := 'checked';
     else
       return null; -- nothing anyone can see, such as a retried save
     end if;
@@ -82,8 +107,9 @@ begin
   end if;
 
   delete from public.changes where created_at < now() - interval '30 days';
-  insert into public.changes (action, list_id, list, item, previous_name, sender_endpoint)
-  values (what, parent.id, to_jsonb(parent), to_jsonb(changed) - 'sender_endpoint', old_name, sender);
+  insert into public.changes (action, list_id, list, item, previous_name, sender_endpoint, actor_name)
+  values (what, parent.id, to_jsonb(parent), to_jsonb(changed) - 'sender_endpoint', old_name, sender,
+    public.request_actor());
   return null;
 end $$;
 
@@ -93,11 +119,11 @@ declare
   sender text := nullif(current_setting('request.headers', true), '')::json ->> 'x-push-endpoint';
 begin
   if tg_op = 'DELETE' then
-    insert into public.changes (action, list_id, list, sender_endpoint)
-    values ('list_deleted', old.id, to_jsonb(old), sender);
+    insert into public.changes (action, list_id, list, sender_endpoint, actor_name)
+    values ('list_deleted', old.id, to_jsonb(old), sender, public.request_actor());
   elsif new.name <> old.name then
-    insert into public.changes (action, list_id, list, previous_name, sender_endpoint)
-    values ('list_renamed', new.id, to_jsonb(new), old.name, sender);
+    insert into public.changes (action, list_id, list, previous_name, sender_endpoint, actor_name)
+    values ('list_renamed', new.id, to_jsonb(new), old.name, sender, public.request_actor());
   end if;
   return null;
 end $$;
