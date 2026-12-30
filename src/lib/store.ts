@@ -130,8 +130,6 @@ export const store = {
       is_checked: false,
       created_at: stamp,
       updated_at: stamp,
-      // So this device is not notified about its own item.
-      ...(snapshot.pushEndpoint && { sender_endpoint: snapshot.pushEndpoint }),
     }
     commit((s) => [...realise(s, listId), { table: 'list_items', type: 'INSERT', id: item.id, payload: item }])
   },

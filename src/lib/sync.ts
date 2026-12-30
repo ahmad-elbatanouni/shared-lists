@@ -9,13 +9,15 @@ const PAGE = 1000
 export interface SyncState {
   syncing: boolean
   online: boolean
+  /** True once fresh data has arrived since the app was opened. */
+  synced: boolean
   /** The last sync failed, e.g. the server is unreachable. */
   error: string | null
   /** The last sync worked, but something needs telling. */
   notice: string | null
 }
 
-let state: SyncState = { syncing: false, online: navigator.onLine, error: null, notice: null }
+let state: SyncState = { syncing: false, online: navigator.onLine, synced: false, error: null, notice: null }
 const listeners = new Set<() => void>()
 
 function setState(patch: Partial<SyncState>) {
@@ -33,11 +35,18 @@ export const syncStore = {
 
 async function send(op: QueueOp) {
   const table = supabase!.from(op.table)
-  if (op.type === 'DELETE') return (await table.delete().eq('id', op.id)).error
-  const { placeholder: _, ...row } = op.payload!
-  if (op.type === 'UPDATE') return (await table.update(row).eq('id', op.id)).error
-  // Upsert makes a retry after a lost response harmless.
-  return (await table.upsert(row, { onConflict: 'id', ignoreDuplicates: !!op.keepExisting })).error
+  const { placeholder: _, ...row } = op.payload ?? {}
+  const request =
+    op.type === 'DELETE'
+      ? table.delete().eq('id', op.id)
+      : op.type === 'UPDATE'
+        ? table.update(row).eq('id', op.id)
+        : // Upsert makes a retry after a lost response harmless.
+          table.upsert(row, { onConflict: 'id', ignoreDuplicates: !!op.keepExisting })
+  // Tells the database which device made the change, so it is not notified.
+  const { pushEndpoint } = await store.read()
+  if (pushEndpoint) request.setHeader('x-push-endpoint', pushEndpoint)
+  return (await request).error
 }
 
 async function flush() {
@@ -96,7 +105,7 @@ async function run() {
       const notice = navigator.locks
         ? await navigator.locks.request('lists-sync', syncOnce)
         : await syncOnce()
-      setState({ error: null, notice })
+      setState({ synced: true, error: null, notice })
     } while (again)
     retryDelay = 5000
   } catch (error) {

@@ -31,6 +31,84 @@ create table if not exists public.push_subscriptions (
   created_at timestamptz not null default now()
 );
 
+-- What changed, written only by the triggers below. A Database Webhook on this
+-- table's inserts calls notify-new-item, which can therefore trust what it reads.
+create table if not exists public.changes (
+  id uuid primary key default gen_random_uuid(),
+  action text not null,
+  list_id uuid not null,
+  list jsonb not null,
+  item jsonb,
+  previous_name text,
+  sender_endpoint text,
+  created_at timestamptz not null default now()
+);
+alter table public.changes enable row level security;
+revoke all on public.changes from anon, authenticated;
+grant select on public.changes to service_role;
+
+create or replace function public.record_item_change() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  changed public.list_items;
+  parent public.lists;
+  what text;
+  old_name text;
+  sender text := nullif(current_setting('request.headers', true), '')::json ->> 'x-push-endpoint';
+begin
+  if tg_op = 'DELETE' then
+    changed := old;
+    what := 'deleted';
+  elsif tg_op = 'INSERT' then
+    changed := new;
+    what := 'added';
+    sender := coalesce(sender, new.sender_endpoint);
+  else
+    changed := new;
+    if new.name <> old.name or new.quantity <> old.quantity then
+      what := 'updated';
+      old_name := old.name;
+    elsif new.is_checked <> old.is_checked then
+      what := case when new.is_checked then 'checked' else 'unchecked' end;
+    else
+      return null; -- nothing anyone can see, such as a retried save
+    end if;
+  end if;
+
+  select * into parent from public.lists where id = changed.list_id;
+  -- Deleting a list removes its items too; the list's own change covers that.
+  if not found then
+    return null;
+  end if;
+
+  delete from public.changes where created_at < now() - interval '30 days';
+  insert into public.changes (action, list_id, list, item, previous_name, sender_endpoint)
+  values (what, parent.id, to_jsonb(parent), to_jsonb(changed) - 'sender_endpoint', old_name, sender);
+  return null;
+end $$;
+
+create or replace function public.record_list_change() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  sender text := nullif(current_setting('request.headers', true), '')::json ->> 'x-push-endpoint';
+begin
+  if tg_op = 'DELETE' then
+    insert into public.changes (action, list_id, list, sender_endpoint)
+    values ('list_deleted', old.id, to_jsonb(old), sender);
+  elsif new.name <> old.name then
+    insert into public.changes (action, list_id, list, previous_name, sender_endpoint)
+    values ('list_renamed', new.id, to_jsonb(new), old.name, sender);
+  end if;
+  return null;
+end $$;
+
+drop trigger if exists record_change on public.list_items;
+create trigger record_change after insert or update or delete on public.list_items
+  for each row execute function public.record_item_change();
+drop trigger if exists record_change on public.lists;
+create trigger record_change after update or delete on public.lists
+  for each row execute function public.record_list_change();
+
 -- Limits. Anyone with the public key can write without going through the app, so
 -- the database has to stop entries that would swamp the devices downloading them.
 alter table public.lists drop constraint if exists lists_name_length;
@@ -113,5 +191,4 @@ create policy "Household only" on public.push_subscriptions for all to authentic
   with check ((select auth.jwt() ->> 'email') = 'household@lists.local');
 
 -- What the notify-new-item Edge Function needs.
-grant select on public.lists, public.list_items to service_role;
 grant select, delete on public.push_subscriptions to service_role;

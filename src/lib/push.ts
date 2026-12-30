@@ -7,9 +7,13 @@ export interface PushState {
   enabled: boolean
   busy: boolean
   message: string | null
+  /** False until the current subscription has been looked up. */
+  ready: boolean
+  blocked: boolean
+  needsInstall: boolean
 }
 
-let state: PushState = { enabled: false, busy: false, message: null }
+let state: PushState
 const listeners = new Set<() => void>()
 function set(patch: Partial<PushState>) {
   state = { ...state, ...patch }
@@ -34,6 +38,9 @@ const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'No
 const needsInstall = isIOS && !standalone
 
 export const showPushButton = !!supabase && !!vapidKey && (supported || needsInstall)
+
+const isBlocked = () => supported && Notification.permission === 'denied'
+state = { enabled: false, busy: false, message: null, ready: false, blocked: isBlocked(), needsInstall }
 
 function decodeKey(base64: string) {
   const raw = atob(base64.replace(/-/g, '+').replace(/_/g, '/'))
@@ -61,7 +68,8 @@ async function current(registration: ServiceWorkerRegistration) {
 
 /** On launch: browsers may replace a subscription, so save the current one again. */
 export async function refreshPush() {
-  if (!showPushButton || !supported) return
+  if (!showPushButton) return
+  if (!supported) return set({ ready: true })
   try {
     const subscription = await current(await navigator.serviceWorker.ready)
     const on = !!subscription && Notification.permission === 'granted'
@@ -70,6 +78,8 @@ export async function refreshPush() {
     else await store.setPushEndpoint(null)
   } catch (error) {
     console.warn('Could not refresh the push subscription', error)
+  } finally {
+    set({ ready: true, blocked: isBlocked() })
   }
 }
 
@@ -80,7 +90,10 @@ export async function togglePush() {
   try {
     // Asked first: iOS only allows the prompt directly after a tap.
     if (!state.enabled && (await Notification.requestPermission()) !== 'granted') {
-      return set({ message: 'Notifications are blocked. Allow them in your browser or phone settings.' })
+      return set({
+        blocked: isBlocked(),
+        message: 'Notifications are blocked. Allow them in your browser or phone settings.',
+      })
     }
     const registration = await navigator.serviceWorker.ready
     let subscription = await current(registration)

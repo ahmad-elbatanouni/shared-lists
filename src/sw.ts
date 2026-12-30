@@ -2,7 +2,7 @@
 import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching'
 import { NavigationRoute, registerRoute } from 'workbox-routing'
 import { announceChange, transact } from './lib/db'
-import { mergePush, type PushPayload } from './lib/push-merge'
+import { describe, mergePush, type PushPayload } from './lib/push-merge'
 
 declare const self: ServiceWorkerGlobalScope
 
@@ -21,25 +21,32 @@ async function handlePush(data: PushMessageData | null) {
   } catch {
     // Still show something below: browsers revoke pushes that show nothing.
   }
-  if (!payload?.item || !payload.list) {
+  if (!payload?.list) {
     await self.registration.showNotification('Shared Lists', { body: 'Your lists have changed.' })
     return
   }
 
-  const { listId, listName, item } = payload
   try {
-    // Saved first, so the item is there even if the phone goes offline again.
+    // Saved first, so the change is there even if the phone goes offline again.
     await transact((state) => mergePush(state, payload) ?? undefined)
     announceChange()
   } catch (error) {
-    console.error('Could not cache the pushed item', error)
+    console.error('Could not cache the pushed change', error)
   }
-  await self.registration.showNotification(listName, {
-    body: `Added: ${item.name} (x${item.quantity})`,
+
+  // Browsers require a notification for every push, so keep one per list and add to it.
+  const tag = `list-${payload.listId}`
+  const [previous] = await self.registration.getNotifications({ tag })
+  const lines = [describe(payload), ...(previous?.data?.lines ?? [])].slice(0, 5)
+  const options = {
+    body: lines.join('\n'),
     icon: 'icon-192.png',
-    tag: item.id,
-    data: { listId },
-  })
+    tag,
+    // Buzz again for new items and deleted lists; update quietly otherwise.
+    renotify: ['added', 'list_deleted'].includes(payload.action ?? 'added'),
+    data: { listId: payload.listId, lines },
+  }
+  await self.registration.showNotification(payload.list.name, options)
 }
 
 self.addEventListener('push', (event) => event.waitUntil(handlePush(event.data)))

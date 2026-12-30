@@ -3,6 +3,7 @@ import { AddItemCard } from './components/AddItemCard'
 import { Header } from './components/Header'
 import { ItemList } from './components/ItemList'
 import { ListBar } from './components/ListBar'
+import { NotificationPrompt } from './components/NotificationPrompt'
 import { PasswordScreen } from './components/PasswordScreen'
 import { StatusBar } from './components/StatusBar'
 import { authStore } from './lib/auth'
@@ -47,7 +48,7 @@ function Lists() {
   const found = findList(lists, wanted)
   const active = found ?? lists.find((l) => l.id === DEFAULT_LIST_ID) ?? lists[0]
   // A linked list may not be on this device yet; don't overwrite the URL while waiting for it.
-  const waiting = !ready || (!!wanted && !found && !lastSyncedAt)
+  const waiting = !ready || (!!wanted && !found && !syncState.synced)
 
   useEffect(() => {
     if (!active || waiting) return
@@ -67,6 +68,7 @@ function Lists() {
       <Header key={`header-${active?.id}`} list={active} fallbackTitle={DEFAULT_LIST_NAME} />
       <ListBar lists={lists} activeId={active?.id} onSelect={setWanted} />
       <StatusBar state={syncState} pending={queue.length} lastSyncedAt={lastSyncedAt} />
+      <NotificationPrompt />
       {active && <AddItemCard key={`add-${active.id}`} listId={active.id} />}
       <ItemList key={`items-${active?.id}`} listId={active?.id} items={listItems} loading={!ready || !hasCache} />
       <footer className="mt-auto pt-4 text-center text-sm text-muted">

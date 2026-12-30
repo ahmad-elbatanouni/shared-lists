@@ -34,7 +34,7 @@ All paths are relative, so it works under `https://<user>.github.io/<repo>/`.
 
 ## Push notifications
 
-When someone adds an item, the other devices get a notification, and the item is saved for offline use even if the app is closed.
+When someone adds, edits, checks off or deletes an item, or renames or deletes a list, the other devices get a notification and save the change for offline use, even if the app is closed. The app asks on each launch until notifications are turned on.
 
 Do these in order. Replace `havxfcuabbivtulbxgji` if you use another Supabase project.
 
@@ -70,7 +70,7 @@ In the dashboard, open **Integrations → Database Webhooks** (enable webhooks i
 | Field | Value |
 | --- | --- |
 | Name | `notify-new-item` |
-| Table | `list_items` |
+| Table | `changes` |
 | Events | **Insert** only |
 | Type | HTTP Request, `POST` |
 | URL | `https://havxfcuabbivtulbxgji.supabase.co/functions/v1/notify-new-item` |
@@ -86,7 +86,8 @@ Open the app and tap **Enable Notifications**. On iPhone and iPad (iOS 16.4 or l
 
 ### Good to know
 
-- Only **new items** notify. Edits, check-offs and deletions appear at the next sync.
+- There is one notification per list, showing the latest changes. New items and deleted lists buzz; other changes update it quietly, where the phone allows.
+- **Upgrading from the version that only announced new items:** run `schema.sql`, redeploy the function, and replace the webhook on `list_items` with the one above.
 - A push service holds messages for an offline phone for up to four weeks, but may drop some if many pile up. The next sync fetches everything anyway.
 - Delivery timing is up to the phone. Battery savers can delay it.
 - The function address is public, but it only sends what it reads from your database, so it can't be used to push made-up messages.
