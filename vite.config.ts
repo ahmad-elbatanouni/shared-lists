@@ -45,7 +45,7 @@ export default defineConfig(({ mode }) => ({
       filename: 'sw.ts',
       registerType: 'autoUpdate',
       injectRegister: false,
-      injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png}'] },
+      injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
       manifest: {
         // A manifest has one language; this follows the app's default.
         name: 'قوايم البيت',
