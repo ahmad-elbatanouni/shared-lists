@@ -77,6 +77,7 @@ const en = {
 
   enableNotifications: 'Enable Notifications',
   notificationsOn: 'Notifications on',
+  confirmPushOff: "Turn off notifications? This phone or computer won't be told when someone changes a list.",
   turnOn: 'Turn on notifications',
   turningOn: 'Turning on…',
   notNow: 'Not now',
@@ -177,6 +178,7 @@ const ar: Strings = {
 
   enableNotifications: 'شغّل الإشعارات',
   notificationsOn: 'الإشعارات شغّالة',
+  confirmPushOff: 'تقفل الإشعارات؟ الجهاز ده مش هيجيله تنبيه لما حد يغيّر في القوايم.',
   turnOn: 'شغّل الإشعارات',
   turningOn: 'بنشغّلها…',
   notNow: 'مش دلوقتي',

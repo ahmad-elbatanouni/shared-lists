@@ -50,7 +50,10 @@ export function StatusBar({ state, pending, lastSyncedAt }: Props) {
           {showPushButton && (
             <button
               className="btn-ghost border border-line py-1.5 aria-pressed:bg-accent-soft"
-              onClick={() => void togglePush()}
+              onClick={() => {
+                // Turning off is easy to do by mistake and silently stops updates.
+                if (!push.enabled || window.confirm(t.confirmPushOff)) void togglePush()
+              }}
               disabled={push.busy}
               aria-pressed={push.enabled}
             >
