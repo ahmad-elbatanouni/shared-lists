@@ -16,6 +16,8 @@ const en = {
   birthdayToday: "It's Ahmad's birthday!",
   birthdayTodayJoke: "Nobody asks Ahmad to buy anything today. The cake is on you.",
   timeUnits: ['days', 'hours', 'min', 'sec'],
+  laugh: 'Laugh',
+  laughReply: "You're so funny, Ahmad!",
   switchLanguage: 'العربية',
 
   save: 'Save',
@@ -110,6 +112,8 @@ const ar: Strings = {
   birthdayToday: 'النهارده عيد ميلاد أحمد!',
   birthdayTodayJoke: 'ممنوع حد يطلب من أحمد يجيب أي حاجة النهارده.. والتورتة عليكم.',
   timeUnits: ['يوم', 'ساعة', 'دقيقة', 'ثانية'],
+  laugh: 'اضحك',
+  laughReply: 'دمك خفيف أوي يا أحمد!',
   switchLanguage: 'English',
 
   save: 'حفظ',
