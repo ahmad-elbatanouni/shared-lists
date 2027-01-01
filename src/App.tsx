@@ -1,3 +1,4 @@
+import { BirthdayCard } from './components/BirthdayCard'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { AddItemCard } from './components/AddItemCard'
 import { Header } from './components/Header'
@@ -74,6 +75,7 @@ function Lists() {
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-4 px-4 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pt-10">
+      <BirthdayCard />
       <Header key={`header-${active?.id}`} list={active} />
       <ListBar lists={lists} activeId={active?.id} onSelect={setWanted} />
       <StatusBar state={syncState} pending={queue.length} lastSyncedAt={lastSyncedAt} />

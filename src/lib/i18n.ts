@@ -11,6 +11,11 @@ const times = (n: number) => `\u2066x${n}\u2069`
 const en = {
   appName: 'Shared Lists',
   defaultList: DEFAULT_LIST_NAME,
+  birthdaySoon: "Countdown to Ahmad's birthday",
+  birthdayJoke: "Start saving. Gifts don't buy themselves, and a thumbs-up in the family chat doesn't count.",
+  birthdayToday: "It's Ahmad's birthday!",
+  birthdayTodayJoke: "Nobody asks Ahmad to buy anything today. The cake is on you.",
+  timeUnits: ['days', 'hours', 'min', 'sec'],
   switchLanguage: 'العربية',
 
   save: 'Save',
@@ -100,6 +105,11 @@ export type Strings = typeof en
 const ar: Strings = {
   appName: 'قوايم البيت',
   defaultList: 'طلبات البيت',
+  birthdaySoon: 'العد التنازلي لعيد ميلاد أحمد',
+  birthdayJoke: 'ابدأوا حوّشوا من دلوقتي.. الهدايا مش هتجيب نفسها، و"كل سنة وإنت طيب" على الجروب مش محسوبة.',
+  birthdayToday: 'النهارده عيد ميلاد أحمد!',
+  birthdayTodayJoke: 'ممنوع حد يطلب من أحمد يجيب أي حاجة النهارده.. والتورتة عليكم.',
+  timeUnits: ['يوم', 'ساعة', 'دقيقة', 'ثانية'],
   switchLanguage: 'English',
 
   save: 'حفظ',
