@@ -90,7 +90,6 @@ function Lists() {
           {t.yourName}
           {name && <bdi>: {name}</bdi>}
         </button>
-        <p>{t.footer}</p>
       </footer>
       <UndoBar />
     </main>

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { store } from '../lib/store'
 import type { List } from '../lib/types'
-import { Basket, Pencil } from './icons'
+import { Pencil } from './icons'
 import { useLang } from '../lib/lang'
 import { listTitle } from '../lib/i18n'
 import { LanguageButton } from './LanguageButton'
@@ -20,8 +20,7 @@ export function Header({ list }: { list?: List }) {
 
   return (
     <header className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <p className="rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent-dark">{t.badge}</p>
+      <div className="flex justify-end">
         <LanguageButton />
       </div>
       {draft === null ? (
@@ -54,10 +53,6 @@ export function Header({ list }: { list?: List }) {
           </button>
         </form>
       )}
-      <p className="flex items-start gap-2 text-muted">
-        <Basket className="mt-0.5 size-5 shrink-0 text-accent" />
-        {t.intro}
-      </p>
     </header>
   )
 }

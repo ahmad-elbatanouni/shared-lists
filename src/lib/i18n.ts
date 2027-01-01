@@ -10,9 +10,6 @@ const times = (n: number) => `\u2066x${n}\u2069`
 
 const en = {
   appName: 'Shared Lists',
-  badge: 'Lists & errands, made simple',
-  intro: 'Shared lists for everyone at home. Create a list, add what you need, and check it off anywhere.',
-  footer: 'Shared with everyone who has the password · No account needed',
   defaultList: DEFAULT_LIST_NAME,
   switchLanguage: 'العربية',
 
@@ -102,9 +99,6 @@ export type Strings = typeof en
 
 const ar: Strings = {
   appName: 'قوايم البيت',
-  badge: 'القوايم والمشاوير بقت أسهل',
-  intro: 'قوايم مشتركة لكل اللي في البيت. اعمل قايمة، ضيف اللي محتاجه، وعلّم عليه من أي مكان.',
-  footer: 'القوايم مشتركة مع كل اللي معاه كلمة السر · من غير حساب',
   defaultList: 'طلبات البيت',
   switchLanguage: 'English',
 
