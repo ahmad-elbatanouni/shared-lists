@@ -3,14 +3,14 @@
 @theme {
   --font-sans: 'Tajawal', system-ui, sans-serif;
   --font-serif: 'Cairo Variable', system-ui, sans-serif; /* titles */
-  --color-paper: #faf6ef;
-  --color-card: #fffdf9;
-  --color-line: #ece3d4;
-  --color-ink: #33291f;
-  --color-muted: #776a5a;
-  --color-accent: #b4532a;
-  --color-accent-dark: #8c3d1c;
-  --color-accent-soft: #f6e5d8;
+  --color-paper: #f4f6fb;
+  --color-card: #ffffff;
+  --color-line: #e3e7f0;
+  --color-ink: #121826;
+  --color-muted: #5b6478;
+  --color-accent: #4453e6;
+  --color-accent-dark: #3441c4;
+  --color-accent-soft: #eceefe;
 }
 
 @layer base {
