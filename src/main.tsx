@@ -4,6 +4,13 @@ import { registerSW } from 'virtual:pwa-register'
 import App from './App'
 import './lib/install' // listen before the browser fires beforeinstallprompt
 import './lib/lang' // sets the page direction before the first paint
+import '@fontsource/tajawal/arabic-400.css'
+import '@fontsource/tajawal/latin-400.css'
+import '@fontsource/tajawal/arabic-500.css'
+import '@fontsource/tajawal/latin-500.css'
+import '@fontsource/tajawal/arabic-700.css'
+import '@fontsource/tajawal/latin-700.css'
+import '@fontsource-variable/cairo'
 import './index.css'
 
 registerSW({
