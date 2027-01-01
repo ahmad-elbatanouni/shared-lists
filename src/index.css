@@ -1,6 +1,16 @@
 @import 'tailwindcss';
 
 @theme {
+  --animate-fade-away: fade-away 3s ease-in forwards;
+  @keyframes fade-away {
+    0%,
+    60% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
   --font-sans: 'Tajawal', system-ui, sans-serif;
   --font-serif: 'Cairo Variable', system-ui, sans-serif; /* titles */
   --color-paper: #f4f6fb;

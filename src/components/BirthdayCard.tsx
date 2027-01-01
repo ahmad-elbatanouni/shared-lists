@@ -5,7 +5,7 @@ import { useLang } from '../lib/lang'
 export function BirthdayCard() {
   const { t } = useLang()
   const [now, setNow] = useState(() => new Date())
-  const [laughed, setLaughed] = useState(false)
+  const [laughs, setLaughs] = useState(0) // 0 while there is no reply on screen
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000)
     return () => clearInterval(timer)
@@ -32,14 +32,19 @@ export function BirthdayCard() {
       <p className="mt-3 text-sm">{left.today ? t.birthdayTodayJoke : t.birthdayJoke}</p>
       <button
         className="mt-3 rounded-full bg-white/20 px-4 py-1 text-3xl transition hover:bg-white/30 active:scale-125"
-        onClick={() => setLaughed(true)}
+        onClick={() => setLaughs((n) => n + 1)}
         aria-label={t.laugh}
       >
         😂
       </button>
       {/* Always there, so screen readers hear the reply when it appears. */}
-      <p role="status" className="font-serif text-lg font-bold">
-        {laughed && t.laughReply}
+      <p role="status" className="min-h-7 font-serif text-lg font-bold">
+        {laughs > 0 && (
+          // The key starts the fade again on every tap.
+          <span key={laughs} className="inline-block animate-fade-away" onAnimationEnd={() => setLaughs(0)}>
+            {t.laughReply}
+          </span>
+        )}
       </p>
     </section>
   )
