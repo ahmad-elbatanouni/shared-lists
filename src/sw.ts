@@ -33,6 +33,20 @@ async function handlePush(data: PushMessageData | null) {
     return
   }
 
+  // A message rather than a change (supabase/birthday-countdown.sql): shown as it
+  // is and not saved. Older versions of the app show it as an added item.
+  if ((payload.list as { announcement?: boolean }).announcement && payload.item) {
+    await self.registration.showNotification(payload.list.name, {
+      body: payload.item.name,
+      icon: 'icon-192.png',
+      tag: payload.listId,
+      lang: 'ar',
+      dir: 'rtl',
+      renotify: true,
+    } as NotificationOptions)
+    return
+  }
+
   try {
     // Saved first, so the change is there even if the phone goes offline again.
     await transact((state) => mergePush(state, payload) ?? undefined)
